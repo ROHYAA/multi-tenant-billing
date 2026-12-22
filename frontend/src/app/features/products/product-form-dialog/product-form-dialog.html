@@ -4,8 +4,8 @@
 </h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()">
-  <mat-dialog-content class="flex flex-col gap-1 !pt-1">
-    <mat-form-field appearance="outline">
+  <mat-dialog-content class="flex min-w-0 flex-col gap-2 !pt-1">
+    <mat-form-field appearance="outline" class="w-full">
       <mat-label>Name</mat-label>
       <input matInput formControlName="name" />
       @if (form.controls.name.hasError('required') && form.controls.name.touched) {
@@ -16,13 +16,13 @@
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="w-full">
       <mat-label>Description</mat-label>
       <textarea matInput formControlName="description" rows="2"></textarea>
     </mat-form-field>
 
-    <div class="grid grid-cols-2 gap-3">
-      <mat-form-field appearance="outline">
+    <div class="grid min-w-0 grid-cols-1 gap-x-3 md:grid-cols-2">
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>Price</mat-label>
         <input matInput type="number" min="0" step="0.01" formControlName="price" />
         @if (form.controls.price.hasError('required') && form.controls.price.touched) {
@@ -33,29 +33,29 @@
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>Tax %</mat-label>
         <input matInput type="number" min="0" step="0.01" formControlName="taxPercentage" />
       </mat-form-field>
     </div>
 
-    <mat-form-field appearance="outline">
-      <mat-label>IMEI (second-hand mobile)</mat-label>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+      <mat-label>IMEI</mat-label>
       <input matInput formControlName="imei" inputmode="numeric" maxlength="16" placeholder="15-digit IMEI" />
       @if (form.controls.imei.hasError('pattern')) {
         <mat-error>IMEI must be 14 to 16 digits</mat-error>
       }
-      <mat-hint>Printed on the invoice. Leave blank for other goods.</mat-hint>
+      <mat-hint>For second-hand phones; printed on the invoice.</mat-hint>
     </mat-form-field>
 
-    <div class="grid grid-cols-2 gap-3">
-      <mat-form-field appearance="outline">
-        <mat-label>HSN/SAC (GST tax code)</mat-label>
+    <div class="grid min-w-0 grid-cols-1 gap-x-3 md:grid-cols-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
+        <mat-label>HSN/SAC code</mat-label>
         <input matInput formControlName="hsnSacCode" placeholder="e.g. 8517" />
-        <mat-hint>GST classification — not the phone IMEI</mat-hint>
+        <mat-hint>GST code — not the IMEI</mat-hint>
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>Unit</mat-label>
         <input matInput formControlName="unit" placeholder="pcs, kg, hrs…" />
       </mat-form-field>

@@ -4,8 +4,9 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--mat-sys-surface-container-low);
-  padding: 1.5rem;
+  padding: clamp(0.75rem, 4vw, 1.5rem);
 }
 
 .app-auth-card {

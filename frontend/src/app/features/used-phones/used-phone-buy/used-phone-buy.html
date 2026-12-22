@@ -13,7 +13,7 @@
 @if (saved(); as p) {
   <!-- ── Success ──────────────────────────────────────────────────────────── -->
   <div
-    class="mx-auto flex max-w-xl flex-col items-center gap-4 rounded-xl border p-8 text-center"
+    class="mx-auto flex max-w-xl flex-col items-center gap-4 rounded-xl border p-4 text-center sm:p-6 md:p-8"
     style="border-color: var(--mat-sys-outline-variant)"
   >
     <mat-icon class="!h-14 !w-14 !text-5xl text-[var(--mat-sys-primary)]">task_alt</mat-icon>
@@ -60,7 +60,7 @@
         <mat-icon>person</mat-icon>
         1. Seller details
       </h3>
-      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <mat-form-field appearance="outline">
           <mat-label>Seller full name</mat-label>
           <input matInput formControlName="sellerName" autocomplete="off" />
@@ -93,7 +93,7 @@
           @if (serverError(form.controls.sellerIdNumber); as message) { <mat-error>{{ message }}</mat-error> }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="sm:col-span-2">
+        <mat-form-field appearance="outline" class="md:col-span-2">
           <mat-label>Seller address (optional)</mat-label>
           <textarea matInput formControlName="sellerAddress" rows="2"></textarea>
         </mat-form-field>
@@ -109,7 +109,7 @@
       <p class="mb-3 text-xs opacity-70">
         The ID proof photo is required. For Aadhaar, prefer the masked Aadhaar (only last 4 digits visible).
       </p>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         @for (slot of photos(); track slot.purpose) {
           <div
             class="flex flex-col items-center gap-2 rounded-lg border p-3"
@@ -172,7 +172,7 @@
         <mat-icon>smartphone</mat-icon>
         3. Phone details
       </h3>
-      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <mat-form-field appearance="outline">
           <mat-label>Brand</mat-label>
           <input matInput formControlName="brand" placeholder="e.g. Samsung" />
@@ -203,15 +203,15 @@
         </mat-form-field>
 
         @if (checkingImei()) {
-          <p class="mb-3 text-sm opacity-70 sm:col-span-2">Checking IMEI history…</p>
+          <p class="mb-3 text-sm opacity-70 md:col-span-2">Checking IMEI history…</p>
         } @else if (imeiHistory(); as h) {
           @if (h.inStock) {
-            <div class="mb-3 flex gap-2 rounded-lg bg-[var(--mat-sys-error-container)] p-3 text-sm text-[var(--mat-sys-on-error-container)] sm:col-span-2">
+            <div class="mb-3 flex gap-2 rounded-lg bg-[var(--mat-sys-error-container)] p-3 text-sm text-[var(--mat-sys-on-error-container)] md:col-span-2">
               <mat-icon>error</mat-icon>
               <span>This IMEI is already in your stock. You cannot buy the same phone twice.</span>
             </div>
           } @else if (h.purchases.length || h.sales.length) {
-            <div class="mb-3 flex gap-2 rounded-lg bg-[var(--mat-sys-tertiary-container)] p-3 text-sm text-[var(--mat-sys-on-tertiary-container)] sm:col-span-2">
+            <div class="mb-3 flex gap-2 rounded-lg bg-[var(--mat-sys-tertiary-container)] p-3 text-sm text-[var(--mat-sys-on-tertiary-container)] md:col-span-2">
               <mat-icon>history</mat-icon>
               <div>
                 <div class="font-medium">This phone has been in your shop before:</div>
@@ -224,7 +224,7 @@
               </div>
             </div>
           } @else {
-            <div class="mb-3 flex items-center gap-2 text-sm text-[var(--mat-sys-primary)] sm:col-span-2">
+            <div class="mb-3 flex items-center gap-2 text-sm text-[var(--mat-sys-primary)] md:col-span-2">
               <mat-icon>verified</mat-icon>
               No earlier record of this IMEI in your shop.
             </div>
@@ -268,7 +268,7 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:col-span-2">
+        <div class="flex flex-col md:col-span-2">
           <mat-checkbox formControlName="hasOriginalBill">Seller gave the original purchase bill</mat-checkbox>
           <mat-checkbox formControlName="ceirChecked">
             Checked IMEI is not blocked on CEIR (ceir.gov.in, or SMS “KYM &lt;IMEI&gt;” to 14422)
@@ -283,7 +283,7 @@
         <mat-icon>currency_rupee</mat-icon>
         4. Price
       </h3>
-      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <mat-form-field appearance="outline">
           <mat-label>Price paid to seller</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
@@ -317,7 +317,7 @@
           <mat-hint>Ask your CA — used phones may use GST on margin</mat-hint>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="sm:col-span-2">
+        <mat-form-field appearance="outline" class="md:col-span-2">
           <mat-label>Notes (optional)</mat-label>
           <textarea matInput formControlName="notes" rows="2" placeholder="Scratches, repairs, lock status…"></textarea>
         </mat-form-field>

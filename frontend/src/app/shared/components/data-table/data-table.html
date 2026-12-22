@@ -3,7 +3,13 @@
 }
 
 @if (page() && page()!.content.length > 0) {
-  <div class="overflow-x-auto rounded-lg border" style="border-color: var(--mat-sys-outline-variant)">
+  <div
+    class="app-data-table-scroll overflow-x-auto rounded-lg border"
+    role="region"
+    aria-label="Results table; scroll horizontally to view all columns"
+    tabindex="0"
+    style="border-color: var(--mat-sys-outline-variant)"
+  >
     <table mat-table [dataSource]="page()!.content" matSort (matSortChange)="onSort($event)" class="w-full">
       @for (column of columns(); track column.key) {
         <ng-container [matColumnDef]="column.key">

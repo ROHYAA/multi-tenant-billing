@@ -9,3 +9,26 @@
     background-color: var(--mat-sys-surface-container-highest);
   }
 }
+
+.app-data-table-scroll {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-data-table-scroll table {
+  min-width: 38rem;
+}
+
+@media (max-width: 480px) {
+  :host ::ng-deep .mat-mdc-paginator-container {
+    min-height: 56px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+
+  :host ::ng-deep .mat-mdc-paginator-page-size {
+    margin-right: auto;
+  }
+}

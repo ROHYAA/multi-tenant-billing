@@ -21,7 +21,7 @@
       <!-- ── Business Information ─────────────────────────────────────── -->
       <mat-tab label="Business Info">
         <div class="flex flex-col gap-4 py-4">
-          <div class="flex items-center gap-6">
+          <div class="flex flex-wrap items-center gap-4 sm:gap-6">
             <div class="flex flex-col items-center gap-2">
               <div
                 class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border"
@@ -57,7 +57,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <mat-form-field appearance="outline">
               <mat-label>Business Name</mat-label>
               <input matInput formControlName="businessName" />
@@ -71,7 +71,7 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="sm:col-span-2">
+            <mat-form-field appearance="outline" class="md:col-span-2">
               <mat-label>Address</mat-label>
               <textarea matInput formControlName="address" rows="2"></textarea>
             </mat-form-field>
@@ -129,7 +129,7 @@
 
       <!-- ── Bank Details ──────────────────────────────────────────────── -->
       <mat-tab label="Bank Details">
-        <div class="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
           <mat-form-field appearance="outline">
             <mat-label>Bank Name</mat-label>
             <input matInput formControlName="bankName" />
@@ -154,7 +154,7 @@
 
       <!-- ── Invoice & Regional Settings ───────────────────────────────── -->
       <mat-tab label="Invoice & Regional">
-        <div class="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
           <mat-form-field appearance="outline">
             <mat-label>Currency Code</mat-label>
             <input matInput formControlName="currency" maxlength="3" style="text-transform: uppercase" />
@@ -185,7 +185,7 @@
       <!-- ── Bill & Print Settings ─────────────────────────────────────── -->
       <mat-tab label="Bill & Print">
         <div class="flex flex-col gap-4 py-4">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <mat-form-field appearance="outline">
               <mat-label>Paper Size</mat-label>
               <mat-select formControlName="paperSize">
@@ -215,7 +215,7 @@
             </mat-form-field>
           </div>
 
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <mat-slide-toggle formControlName="showLogo">Show logo</mat-slide-toggle>
             <mat-slide-toggle formControlName="showGst">Show GSTIN</mat-slide-toggle>
             <mat-slide-toggle formControlName="showQrCode">Show UPI QR code</mat-slide-toggle>

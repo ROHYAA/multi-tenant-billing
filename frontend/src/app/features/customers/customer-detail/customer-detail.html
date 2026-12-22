@@ -29,10 +29,10 @@
         <mat-card-title class="!text-base">Profile</mat-card-title>
       </mat-card-header>
       <mat-card-content class="!pt-2">
-        <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+        <dl class="grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
           <div>
             <dt class="text-xs opacity-60">Email</dt>
-            <dd class="text-sm">{{ c.email || '—' }}</dd>
+            <dd class="break-all text-sm">{{ c.email || '—' }}</dd>
           </div>
           <div>
             <dt class="text-xs opacity-60">Mobile</dt>
@@ -46,7 +46,7 @@
             <dt class="text-xs opacity-60">Created</dt>
             <dd class="text-sm">{{ c.createdAt | date: 'mediumDate' }}</dd>
           </div>
-          <div class="sm:col-span-2">
+          <div class="md:col-span-2">
             <dt class="text-xs opacity-60">Address</dt>
             <dd class="text-sm whitespace-pre-line">{{ c.address || '—' }}</dd>
           </div>
