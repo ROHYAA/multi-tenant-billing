@@ -2,8 +2,7 @@
 
 Deploys the whole app — backend API + the Angular frontend bundled into the
 same image (see `Dockerfile`) — as a single free Render web service, with a
-free Postgres and a free Redis-compatible Key Value instance, all under one
-Render account. No other signups needed.
+free Redis-compatible Key Value instance on Render and PostgreSQL on Neon.
 
 **This is a testing deployment, not production-grade.** See "Free-tier
 caveats" at the bottom before relying on it for anything real.
@@ -50,26 +49,24 @@ git push -u origin master
 1. Sign up at [render.com](https://render.com) (free) and connect your
    GitHub account.
 2. Dashboard → **New** → **Blueprint** → select this repo. Render reads
-   `render.yaml` and provisions three things:
+   `render.yaml` and provisions two things:
    - `mtbs-app` — the web service (Docker build of backend + bundled frontend)
-   - `mtbs-db` — a free Postgres instance
    - `mtbs-redis` — a free Key Value (Redis-compatible) instance
 
-   `mtbs-redis`'s connection string and `mtbs-db`'s username/password are
-   wired automatically. A few values are marked `sync: false` in
-   `render.yaml` because Render can't know them in advance — you'll fill
-   these in after creation (Dashboard → `mtbs-app` → Environment):
+   `mtbs-redis`'s connection string is wired automatically. Set the Neon and
+   same-origin frontend values marked `sync: false` in `render.yaml` in
+   Dashboard → `mtbs-app` → **Environment**:
 
    | Env var | Where to get it |
    |---|---|
-   | `DATABASE_URL` | `mtbs-db` → Info page → "External Database URL", **prefix it with `jdbc:`** (Spring needs a JDBC URL, not a plain Postgres URI) |
+   | `DATABASE_URL` | Neon Console → project `mtbs` → branch `production` → **Connect**. Use the host and database from the Neon connection string in JDBC form: `jdbc:postgresql://<host>/<database>?sslmode=require` |
+   | `DATABASE_USERNAME` | The role name shown in Neon **Connect** details (usually `neondb_owner`) |
+   | `DATABASE_PASSWORD` | The password for that Neon role; keep it in Render's Environment settings, never in this repo |
    | `FRONTEND_URL` | `mtbs-app`'s own public URL, shown after the first deploy (e.g. `https://mtbs-app.onrender.com`) |
    | `CORS_ALLOWED_ORIGINS` | same value as `FRONTEND_URL` |
 
-3. The first deploy will likely fail its health check until `DATABASE_URL`
-   is set (chicken-and-egg: the app needs the DB URL, but the DB only
-   exists after the blueprint runs once). That's expected — set the three
-   values above, then trigger **Manual Deploy** → **Deploy latest commit**.
+3. Set all five values above, then trigger **Manual Deploy** → **Deploy latest
+   commit**. Spring Boot runs the Flyway migrations during startup.
 
 ### 3. Verify
 
@@ -81,10 +78,10 @@ free tier's cold start (see below) — not a bug.
 
 - **Backend cold starts.** The free web service spins down after 15 minutes
   of inactivity; the next request triggers a ~30-60s cold start.
-- **Postgres expires.** Render's free Postgres is deleted 30 days after
-  creation (14-day grace period to upgrade first). For a longer-lived test
-  instance, recreate the database or upgrade the plan before it expires.
-  Render emails you ahead of both deadlines.
+- **Neon free limits.** The free project includes 1 GB of Postgres storage
+  and 100 compute hours per month. Compute scales to zero after inactivity,
+  so the first query after idle time can be slower. Review Neon's current
+  [free plan limits](https://neon.com/docs/introduction/plans).
 - **Redis is not persistent.** Render's free Key Value instance is
   memory-only — data is lost on restart/maintenance. This only matters here
   because it's used purely as a cache (tenant schema-name resolution, plan/

@@ -1,7 +1,6 @@
 # Render Blueprint — deploys the whole app (backend API + bundled Angular
 # frontend, see Dockerfile) as a single free web service, plus a free
-# Postgres instance and a free Key Value (Redis-compatible) instance, all
-# under one Render account — no other signups needed.
+# Key Value (Redis-compatible) instance. PostgreSQL is hosted on Neon.
 #
 # Import: Render dashboard -> New -> Blueprint -> select this repo.
 
@@ -18,20 +17,15 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: dev
 
-      # Postgres — auto-wired to the mtbs-db service below. Render's
-      # fromDatabase properties don't include a ready-made JDBC URL, so
-      # DATABASE_URL is entered manually (see docs/DEPLOYMENT.md) —
-      # prefix the DB's "External Database URL" with "jdbc:".
+      # Neon Postgres — enter these values in the Render dashboard after
+      # creating the Blueprint. Keep credentials out of this file. DATABASE_URL
+      # must be a JDBC URL with sslmode=require (see docs/DEPLOYMENT.md).
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_USERNAME
-        fromDatabase:
-          name: mtbs-db
-          property: user
+        sync: false
       - key: DATABASE_PASSWORD
-        fromDatabase:
-          name: mtbs-db
-          property: password
+        sync: false
 
       # Redis — auto-wired to the mtbs-redis Key Value service below via its
       # internal connection string. SPRING_DATA_REDIS_URL is Spring Boot's
@@ -98,9 +92,3 @@ services:
     type: keyvalue
     plan: free
     ipAllowList: []
-
-databases:
-  - name: mtbs-db
-    plan: free
-    databaseName: mtbs
-    user: mtbs_user
