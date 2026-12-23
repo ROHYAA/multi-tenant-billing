@@ -4,11 +4,32 @@
 }
 
 .app-nav-item {
-  border-radius: 8px;
-  margin-bottom: 2px;
+  border-radius: var(--sl-radius-sm, 0.5rem);
+  margin-bottom: 3px;
+  min-height: 44px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.app-sidebar-brand {
+  min-height: 4.25rem;
+  white-space: nowrap;
+}
+
+:host-context(.app-sidenav-collapsed) .app-sidebar-brand {
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+:host-context(.app-sidenav-collapsed) ::ng-deep .mat-mdc-list-item-unscoped-content {
+  justify-content: center;
 }
 
 ::ng-deep .app-nav-active {
   background-color: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-item { transition: none; }
 }

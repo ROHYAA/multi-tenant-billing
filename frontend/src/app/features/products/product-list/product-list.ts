@@ -50,14 +50,15 @@ export class ProductList {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<Product>[] = [
-    { key: 'name', header: 'Name', sortable: true, cell: (p) => p.name },
-    { key: 'imei', header: 'IMEI', cell: (p) => p.imei || '—' },
+    { key: 'name', header: 'Name', sortable: true, mobilePriority: 1, cell: (p) => p.name },
+    { key: 'imei', header: 'IMEI', mobilePriority: 4, cell: (p) => p.imei || '—' },
     { key: 'unit', header: 'Unit', cell: (p) => p.unit || '—' },
-    { key: 'price', header: 'Price', align: 'right', cell: (p) => this.formatCurrency(p.price) },
+    { key: 'price', header: 'Price', mobilePriority: 2, align: 'right', cell: (p) => this.formatCurrency(p.price) },
     { key: 'taxPercentage', header: 'Tax %', align: 'right', cell: (p) => `${p.taxPercentage}%` },
     {
       key: 'isActive',
       header: 'Status',
+      mobilePriority: 3,
       type: 'badge',
       cell: (p) => (p.isActive ? 'Active' : 'Inactive'),
       badgeClass: (p) =>
@@ -112,7 +113,7 @@ export class ProductList {
 
   openCreateDialog(): void {
     this.dialog
-      .open(ProductFormDialog, { width: '480px', data: {} })
+      .open(ProductFormDialog, { width: '560px', maxWidth: 'calc(100vw - 24px)', data: {} })
       .afterClosed()
       .subscribe((product: Product | undefined) => {
         if (product) {
@@ -124,7 +125,7 @@ export class ProductList {
 
   openEditDialog(product: Product): void {
     this.dialog
-      .open(ProductFormDialog, { width: '480px', data: { product } })
+      .open(ProductFormDialog, { width: '560px', maxWidth: 'calc(100vw - 24px)', data: { product } })
       .afterClosed()
       .subscribe((updated: Product | undefined) => {
         if (updated) {

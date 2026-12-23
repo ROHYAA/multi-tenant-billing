@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+form,
+.customer-dialog-content {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.customer-dialog-content {
+  container-type: inline-size;
+}
+
+.customer-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 0.75rem;
+  min-width: 0;
+}
+
+.customer-form-grid > mat-form-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+@container (min-width: 30rem) {
+  .customer-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

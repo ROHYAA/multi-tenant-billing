@@ -1,45 +1,44 @@
 @if (loadingService.isLoading()) {
   <mat-progress-bar mode="indeterminate" class="app-loading-bar" />
 }
-<mat-toolbar class="app-topbar flex items-center gap-3 border-b px-3">
-  <button mat-icon-button class="md:hidden" (click)="menuToggle.emit()" aria-label="Toggle menu">
+<mat-toolbar class="app-topbar flex items-center gap-2 border-b px-3">
+  <button mat-icon-button (click)="menuToggle.emit()" aria-label="Toggle navigation" matTooltip="Toggle navigation">
     <mat-icon>menu</mat-icon>
   </button>
 
-  <div class="hidden flex-1 items-center gap-2 md:flex">
-    <mat-icon class="opacity-60">search</mat-icon>
-    <input
-      type="text"
-      placeholder="Search…"
-      class="w-full max-w-sm bg-transparent text-sm outline-none placeholder:opacity-60"
-      aria-label="Search"
-    />
-  </div>
-  <div class="flex-1 md:hidden"></div>
-
-  <button mat-icon-button matTooltip="Notifications" aria-label="Notifications" disabled>
-    <mat-icon>notifications_none</mat-icon>
-  </button>
+  <span class="flex-1"></span>
 
   <button
     mat-icon-button
     [matTooltip]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
     (click)="themeService.toggle()"
+    aria-label="Toggle color theme"
   >
     <mat-icon>{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
   </button>
 
-  <button mat-button [matMenuTriggerFor]="userMenu" class="ml-1 flex items-center gap-2">
-    <div class="flex flex-col items-end leading-tight">
-      <span class="text-sm font-medium">{{ authService.currentUser()?.email }}</span>
-      <span class="text-xs opacity-60">{{ authService.currentUser()?.tenantName }} · {{ authService.currentUser()?.role }}</span>
-    </div>
-    <mat-icon>account_circle</mat-icon>
+  <button mat-button [matMenuTriggerFor]="userMenu" class="user-button min-w-0" aria-label="Account menu">
+    <span class="flex min-w-0 items-center gap-2">
+      <span class="flex min-w-0 flex-col items-end leading-tight">
+        <span class="hidden max-w-[16rem] truncate text-sm font-medium sm:block">{{ authService.currentUser()?.email }}</span>
+        <span class="max-w-[38vw] truncate text-xs opacity-70 sm:max-w-[16rem]">
+          {{ authService.currentUser()?.tenantName }}<span class="hidden sm:inline"> · {{ authService.currentUser()?.role }}</span>
+        </span>
+      </span>
+      <mat-icon class="shrink-0">account_circle</mat-icon>
+    </span>
   </button>
   <mat-menu #userMenu="matMenu">
-    <button mat-menu-item disabled>
-      <mat-icon>business</mat-icon>
-      <span>{{ authService.currentUser()?.tenantName }}</span>
+    <div class="user-menu-summary max-w-[80vw] px-4 py-3 text-sm">
+      <div class="truncate font-medium">{{ authService.currentUser()?.email }}</div>
+      <div class="truncate text-xs opacity-70">
+        {{ authService.currentUser()?.tenantName }} · {{ authService.currentUser()?.role }}
+      </div>
+    </div>
+    <div class="user-menu-divider"></div>
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Sign out</span>
     </button>
   </mat-menu>
 </mat-toolbar>

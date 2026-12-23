@@ -17,6 +17,7 @@ function startOfMonth(date: Date): Date {
   selector: 'app-dashboard-page',
   imports: [RouterLink, MatButtonModule, MatIconModule, BarChart],
   templateUrl: './dashboard-page.html',
+  styleUrl: './dashboard-page.scss',
 })
 export class DashboardPage {
   private readonly authService = inject(AuthService);
@@ -31,6 +32,7 @@ export class DashboardPage {
   protected readonly outstandingReport = signal<OutstandingReport | null>(null);
   protected readonly recentBills = signal<Bill[]>([]);
   protected readonly chartData = signal<BarChartPoint[]>([]);
+  protected readonly paymentMethodKeys = ['CASH', 'UPI', 'CARD', 'CREDIT'] as const;
 
   protected currencyFormatter = (value: number) => this.formatCurrency(value);
 

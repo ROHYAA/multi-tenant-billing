@@ -30,11 +30,12 @@ export class StaffList {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<ShopUser>[] = [
-    { key: 'name', header: 'Name', sortable: true, cell: (u) => u.name },
-    { key: 'email', header: 'Email', cell: (u) => u.email },
+    { key: 'name', header: 'Name', sortable: true, mobilePriority: 1, cell: (u) => u.name },
+    { key: 'email', header: 'Email', mobilePriority: 4, cell: (u) => u.email },
     {
       key: 'roleName',
       header: 'Role',
+      mobilePriority: 2,
       type: 'badge',
       cell: (u) => u.roleName,
       badgeClass: (u) =>
@@ -42,7 +43,7 @@ export class StaffList {
           ? 'bg-[var(--mat-sys-tertiary-container)] text-[var(--mat-sys-on-tertiary-container)]'
           : 'bg-[var(--mat-sys-surface-container-highest)] text-[var(--mat-sys-on-surface-variant)]',
     },
-    { key: 'status', header: 'Status', cell: (u) => u.status },
+    { key: 'status', header: 'Status', mobilePriority: 3, cell: (u) => u.status },
   ];
 
   constructor() {

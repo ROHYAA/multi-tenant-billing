@@ -1,8 +1,8 @@
 <app-page-header title="New Bill" [breadcrumbs]="[{ label: 'Dashboard', link: '/dashboard' }, { label: 'Bills' }, { label: 'New Bill' }]" />
 
-<div class="mx-auto flex max-w-2xl flex-col gap-6">
+<div class="bill-create-page mx-auto flex max-w-2xl flex-col gap-6">
   <!-- Customer -->
-  <section>
+  <section class="bill-customer-section">
     <h2 class="mb-2 text-sm font-semibold opacity-70">Customer</h2>
     @if (store.customer(); as customer) {
       <div class="flex items-center justify-between rounded-lg border px-4 py-2" style="border-color: var(--mat-sys-outline-variant)">
@@ -34,7 +34,7 @@
   </section>
 
   <!-- Item entry -->
-  <section>
+  <section class="bill-item-section">
     <h2 class="mb-2 text-sm font-semibold opacity-70">Item</h2>
     <mat-form-field appearance="outline" class="w-full">
       <mat-label>Search product</mat-label>
@@ -56,7 +56,7 @@
       }
     </mat-autocomplete>
 
-    <div class="mt-2 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto]">
+    <div class="bill-entry-grid mt-2 grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(8rem,1fr)_5rem_5rem_5rem_5rem_6rem]">
       <mat-form-field appearance="outline">
         <mat-label>Qty</mat-label>
         <input matInput type="number" min="0.01" step="0.01" [value]="stagingQty()" (input)="stagingQty.set(+$any($event.target).value)" />
@@ -65,16 +65,16 @@
         <mat-label>Rate</mat-label>
         <input matInput type="number" min="0" step="0.01" [value]="stagingRate()" (input)="stagingRate.set(+$any($event.target).value)" />
       </mat-form-field>
-      <mat-form-field appearance="outline" class="w-full sm:w-20">
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>CGST %</mat-label>
         <input matInput type="number" min="0" step="0.01" [value]="stagingCgstPercentage()" (input)="stagingCgstPercentage.set(+$any($event.target).value)" />
       </mat-form-field>
-      <mat-form-field appearance="outline" class="w-full sm:w-20">
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>SGST %</mat-label>
         <input matInput type="number" min="0" step="0.01" [value]="stagingSgstPercentage()" (input)="stagingSgstPercentage.set(+$any($event.target).value)" />
       </mat-form-field>
-      <div class="col-span-2 mb-5 text-right text-sm opacity-80 sm:col-span-1 sm:w-24">{{ stagingAmount() | currency: 'INR' }}</div>
-      <button mat-flat-button color="primary" class="col-span-2 mb-1 sm:col-span-1" (click)="addToCart()">
+      <div class="col-span-2 mb-5 text-right text-sm opacity-80 md:col-span-1">{{ stagingAmount() | currency: 'INR' }}</div>
+      <button mat-flat-button color="primary" class="col-span-2 mb-1 md:col-span-1" (click)="addToCart()">
         <mat-icon>add</mat-icon>
         Add
       </button>
@@ -83,8 +83,8 @@
 
   <!-- Items list -->
   @if (store.items().length > 0) {
-    <section class="flex flex-col gap-2">
-      <div class="hidden items-center gap-2 px-3 text-xs opacity-60 sm:flex">
+    <section class="bill-cart-section flex flex-col gap-2">
+      <div class="hidden items-center gap-2 px-3 text-xs opacity-60 md:flex">
         <span class="flex-1">Item</span>
         <span class="w-16 text-right">Qty</span>
         <span class="w-20 text-right">Rate</span>
@@ -94,15 +94,15 @@
         <span class="w-10"></span>
       </div>
       @for (line of store.items(); track line.localId) {
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border px-3 py-2" style="border-color: var(--mat-sys-outline-variant)">
-          <span class="w-full truncate text-sm sm:w-auto sm:flex-1">
+        <div class="bill-line flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border px-3 py-2" style="border-color: var(--mat-sys-outline-variant)">
+          <span class="w-full truncate text-sm md:w-auto md:flex-1">
             {{ line.description }}
             @if (line.imei) {
               <span class="ml-1 text-xs opacity-60">IMEI {{ line.imei }}</span>
             }
           </span>
 
-          <label class="flex items-center gap-1 text-xs opacity-60 sm:sr-only">Qty</label>
+          <label class="flex items-center gap-1 text-xs opacity-60 md:sr-only">Qty</label>
           <input
             class="w-16 rounded border bg-transparent px-1 py-0.5 text-right text-sm"
             style="border-color: var(--mat-sys-outline-variant)"
@@ -112,7 +112,7 @@
             [value]="line.quantity"
             (change)="updateItemQty(line.localId, $any($event.target).value)"
           />
-          <label class="flex items-center gap-1 text-xs opacity-60 sm:sr-only">Rate</label>
+          <label class="flex items-center gap-1 text-xs opacity-60 md:sr-only">Rate</label>
           <input
             class="w-20 rounded border bg-transparent px-1 py-0.5 text-right text-sm"
             style="border-color: var(--mat-sys-outline-variant)"
@@ -122,7 +122,7 @@
             [value]="line.unitPrice"
             (change)="updateItemRate(line.localId, $any($event.target).value)"
           />
-          <label class="flex items-center gap-1 text-xs opacity-60 sm:sr-only">CGST %</label>
+          <label class="flex items-center gap-1 text-xs opacity-60 md:sr-only">CGST %</label>
           <input
             class="w-14 rounded border bg-transparent px-1 py-0.5 text-right text-sm"
             style="border-color: var(--mat-sys-outline-variant)"
@@ -133,7 +133,7 @@
             [value]="line.cgstPercentage"
             (change)="updateItemCgst(line.localId, $any($event.target).value)"
           />
-          <label class="flex items-center gap-1 text-xs opacity-60 sm:sr-only">SGST %</label>
+          <label class="flex items-center gap-1 text-xs opacity-60 md:sr-only">SGST %</label>
           <input
             class="w-14 rounded border bg-transparent px-1 py-0.5 text-right text-sm"
             style="border-color: var(--mat-sys-outline-variant)"
@@ -144,7 +144,7 @@
             [value]="line.sgstPercentage"
             (change)="updateItemSgst(line.localId, $any($event.target).value)"
           />
-          <span class="ml-auto text-right text-sm font-medium sm:ml-0 sm:w-20">{{ line.quantity * line.unitPrice | currency: 'INR' }}</span>
+          <span class="ml-auto text-right text-sm font-medium md:ml-0 md:w-20">{{ line.quantity * line.unitPrice | currency: 'INR' }}</span>
           <button mat-icon-button (click)="removeItem(line.localId)" aria-label="Remove item">
             <mat-icon>delete_outline</mat-icon>
           </button>
@@ -154,7 +154,7 @@
   }
 
   <!-- Summary -->
-  <section class="rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
+  <section class="bill-summary rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
     <div class="flex items-center justify-between py-1 text-sm">
       <span class="opacity-70">Subtotal</span>
       <span>{{ store.subtotal() | currency: 'INR' }}</span>
@@ -188,7 +188,7 @@
   </section>
 
   <!-- Payment -->
-  <section>
+  <section class="bill-payment-section">
     <h2 class="mb-2 text-sm font-semibold opacity-70">Payment</h2>
     <mat-chip-listbox [value]="store.paymentMethod()" (change)="selectPaymentMethod($event.value)" aria-label="Payment mode">
       @for (method of paymentMethods; track method.value) {
@@ -203,24 +203,30 @@
   </section>
 
   <!-- Actions -->
-  <section class="flex gap-2">
-    @if (!savedBillId()) {
+  @if (!savedBillId()) {
+    <section class="bill-actions flex gap-2">
       <button mat-flat-button color="primary" class="!h-11 flex-1" [disabled]="submitting()" (click)="save()">
         {{ submitting() ? 'Saving…' : store.paymentMethod() === 'CREDIT' ? 'Save as Due' : 'Save' }}
       </button>
-    } @else {
-      <button mat-stroked-button class="!h-11 flex-1" [disabled]="printing()" (click)="print()">
+    </section>
+  } @else {
+    <section class="bill-actions grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <button mat-stroked-button class="!h-11" [disabled]="printing()" (click)="print()">
         <mat-icon>print</mat-icon>
         {{ printing() ? 'Preparing…' : 'Print' }}
       </button>
-      <button mat-stroked-button class="!h-11 flex-1" [disabled]="printing()" (click)="share()">
+      <button mat-stroked-button class="!h-11 whatsapp-button" [disabled]="printing()" (click)="whatsapp()">
+        <mat-icon>chat</mat-icon>
+        WhatsApp
+      </button>
+      <button mat-stroked-button class="!h-11" [disabled]="printing()" (click)="share()">
         <mat-icon>share</mat-icon>
         Share
       </button>
-      <button mat-flat-button color="primary" class="!h-11 flex-1" (click)="startNewBill()">
+      <button mat-flat-button color="primary" class="!h-11" (click)="startNewBill()">
         <mat-icon>add</mat-icon>
         New Bill
       </button>
-    }
-  </section>
+    </section>
+  }
 </div>

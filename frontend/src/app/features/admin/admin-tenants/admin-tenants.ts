@@ -51,11 +51,12 @@ export class AdminTenants {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<AdminTenant>[] = [
-    { key: 'name', header: 'Shop', sortable: true, cell: (t) => t.name },
+    { key: 'name', header: 'Shop', sortable: true, mobilePriority: 1, cell: (t) => t.name },
     { key: 'schemaName', header: 'Schema', cell: (t) => t.schemaName },
     {
       key: 'status',
       header: 'Status',
+      mobilePriority: 2,
       type: 'badge',
       cell: (t) => (isExpiringSoon(t) ? 'EXPIRING SOON' : t.status),
       badgeClass: (t) =>
@@ -67,14 +68,15 @@ export class AdminTenants {
               ? 'bg-[var(--mat-sys-tertiary-container)] text-[var(--mat-sys-on-tertiary-container)]'
               : 'bg-[var(--mat-sys-surface-container-highest)] text-[var(--mat-sys-on-surface-variant)]',
     },
-    { key: 'planName', header: 'Plan', cell: (t) => t.planName ?? '—' },
+    { key: 'planName', header: 'Plan', mobilePriority: 3, cell: (t) => t.planName ?? '—' },
     {
       key: 'subscriptionExpiresAt',
       header: 'Expires',
+      mobilePriority: 4,
       align: 'right',
       cell: (t) => (t.subscriptionExpiresAt ? new Date(t.subscriptionExpiresAt).toLocaleDateString() : '—'),
     },
-    { key: 'userCount', header: 'Users', align: 'right', cell: (t) => String(t.userCount) },
+    { key: 'userCount', header: 'Users', mobilePriority: 5, align: 'right', cell: (t) => String(t.userCount) },
     { key: 'createdAt', header: 'Signed up', sortable: true, align: 'right', cell: (t) => new Date(t.createdAt).toLocaleDateString() },
   ];
 

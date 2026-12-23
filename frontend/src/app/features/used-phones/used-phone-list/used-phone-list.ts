@@ -34,6 +34,7 @@ type StatusFilter = 'ALL' | 'IN_STOCK' | 'SOLD';
     PageHeader,
   ],
   templateUrl: './used-phone-list.html',
+  styleUrl: './used-phone-list.scss',
 })
 export class UsedPhoneList {
   private readonly usedPhones = inject(UsedPhoneService);
@@ -50,15 +51,16 @@ export class UsedPhoneList {
   private readonly pageSize = 20;
 
   protected readonly columns: DataTableColumn<UsedPhonePurchase>[] = [
-    { key: 'voucherNumber', header: 'Voucher', cell: (p) => p.voucherNumber },
+    { key: 'voucherNumber', header: 'Voucher', mobilePriority: 5, cell: (p) => p.voucherNumber },
     { key: 'purchasedAt', header: 'Bought on', cell: (p) => this.formatDate(p.purchasedAt) },
-    { key: 'device', header: 'Phone', cell: (p) => [p.brand, p.model, p.storage].filter(Boolean).join(' ') },
-    { key: 'imei1', header: 'IMEI', cell: (p) => p.imei1 },
+    { key: 'device', header: 'Phone', mobilePriority: 1, cell: (p) => [p.brand, p.model, p.storage].filter(Boolean).join(' ') },
+    { key: 'imei1', header: 'IMEI', mobilePriority: 2, cell: (p) => p.imei1 },
     { key: 'seller', header: 'Seller', cell: (p) => `${p.sellerName} · ${p.sellerMobile}` },
-    { key: 'purchasePrice', header: 'Paid', align: 'right', cell: (p) => this.formatCurrency(p.purchasePrice) },
+    { key: 'purchasePrice', header: 'Paid', mobilePriority: 3, align: 'right', cell: (p) => this.formatCurrency(p.purchasePrice) },
     {
       key: 'status',
       header: 'Status',
+      mobilePriority: 4,
       type: 'badge',
       cell: (p) => (p.status === 'SOLD' ? `Sold${p.soldInvoiceNumber ? ' · ' + p.soldInvoiceNumber : ''}` : 'In stock'),
       badgeClass: (p) =>

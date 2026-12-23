@@ -17,9 +17,9 @@
         <div class="flex flex-col gap-1 rounded-lg border p-2 text-xs" style="border-color: var(--mat-sys-outline-variant)">
           <p class="mb-1 opacity-60">Applied oldest-first to:</p>
           @for (bill of o.bills; track bill.invoiceId) {
-            <div class="flex items-center justify-between">
-              <span>{{ bill.invoiceNumber }} <span class="opacity-60">({{ bill.createdAt | date: 'mediumDate' }})</span></span>
-              <span class="font-medium">{{ bill.outstandingAmount | currency: 'INR' }}</span>
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span class="min-w-0 break-words">{{ bill.invoiceNumber }} <span class="opacity-60">({{ bill.createdAt | date: 'mediumDate' }})</span></span>
+              <span class="shrink-0 font-medium">{{ bill.outstandingAmount | currency: 'INR' }}</span>
             </div>
           }
         </div>

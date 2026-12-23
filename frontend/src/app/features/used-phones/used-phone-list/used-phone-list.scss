@@ -1,0 +1,10 @@
+:host { display: block; min-width: 0; }
+
+.used-phone-toolbar { min-width: 0; }
+
+@media (max-width: 480px) {
+  .used-phone-toolbar { align-items: stretch; gap: 0.625rem; }
+  .used-phone-toolbar mat-form-field { width: 100%; max-width: none; }
+  .used-phone-toolbar mat-button-toggle-group { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .used-phone-toolbar mat-button-toggle { min-width: 0; }
+}

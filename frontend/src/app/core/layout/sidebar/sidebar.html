@@ -1,7 +1,9 @@
 <div class="flex h-full flex-col">
-  <div class="flex items-center gap-2 px-5 py-5">
-    <img src="assets/logo/shopledger-mark-192.png" alt="ShopLedger" class="h-8 w-8" />
-    <span class="text-lg font-semibold tracking-tight">ShopLedger</span>
+  <div class="app-sidebar-brand flex items-center gap-2 px-4 py-4">
+    <img src="assets/logo/shopledger-mark-192.png" alt="" class="h-8 w-8 shrink-0" />
+    @if (!collapsed()) {
+      <span class="text-lg font-semibold tracking-tight">ShopLedger</span>
+    }
   </div>
 
   <mat-nav-list class="flex-1 px-2">
@@ -11,17 +13,13 @@
         [routerLink]="item.route"
         routerLinkActive="app-nav-active"
         class="app-nav-item"
+        [attr.aria-label]="item.label"
+        [attr.title]="collapsed() ? item.label : null"
       >
         <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-        <span matListItemTitle>{{ item.label }}</span>
+        @if (!collapsed()) { <span matListItemTitle>{{ item.label }}</span> }
       </a>
     }
   </mat-nav-list>
 
-  <div class="border-t px-2 py-2" style="border-color: var(--mat-sys-outline-variant)">
-    <button mat-list-item class="app-nav-item w-full" (click)="logout()">
-      <mat-icon matListItemIcon>logout</mat-icon>
-      <span matListItemTitle>Logout</span>
-    </button>
-  </div>
 </div>

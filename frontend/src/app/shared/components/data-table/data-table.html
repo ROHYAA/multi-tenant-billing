@@ -3,6 +3,47 @@
 }
 
 @if (page() && page()!.content.length > 0) {
+  <div class="app-data-cards" role="list" aria-label="Results">
+    @for (row of page()!.content; track $index) {
+      <article class="app-data-card" role="listitem">
+        @for (column of mobileVisibleColumns(); track column.key) {
+          <div class="app-data-card-field">
+            <span class="app-data-card-label">{{ column.header }}</span>
+            @if (column.type === 'badge') {
+              <span class="app-data-card-value app-data-badge" [class]="column.badgeClass ? column.badgeClass(row) : ''">{{ column.cell(row) }}</span>
+            } @else {
+              <span class="app-data-card-value">{{ column.cell(row) }}</span>
+            }
+          </div>
+          }
+
+        @if (mobileAdditionalColumns().length > 0) {
+          <details class="app-data-card-details">
+            <summary>More details</summary>
+            <div class="flex flex-col gap-2 pt-3">
+              @for (column of mobileAdditionalColumns(); track column.key) {
+                <div class="app-data-card-field">
+                  <span class="app-data-card-label">{{ column.header }}</span>
+                  @if (column.type === 'badge') {
+                    <span class="app-data-card-value app-data-badge" [class]="column.badgeClass ? column.badgeClass(row) : ''">{{ column.cell(row) }}</span>
+                  } @else {
+                    <span class="app-data-card-value">{{ column.cell(row) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </details>
+        }
+
+        @if (rowActions(); as actionsTpl) {
+          <div class="app-data-card-actions" (click)="$event.stopPropagation()">
+            <ng-container [ngTemplateOutlet]="actionsTpl" [ngTemplateOutletContext]="{ $implicit: row }" />
+          </div>
+        }
+      </article>
+    }
+  </div>
+
   <div
     class="app-data-table-scroll overflow-x-auto rounded-lg border"
     role="region"

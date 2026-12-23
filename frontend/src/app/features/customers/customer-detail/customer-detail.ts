@@ -91,7 +91,7 @@ export class CustomerDetail {
     if (!customer) return;
 
     this.dialog
-      .open(CustomerFormDialog, { width: '480px', data: { customer } })
+      .open(CustomerFormDialog, { width: '560px', maxWidth: 'calc(100vw - 24px)', data: { customer } })
       .afterClosed()
       .subscribe((updated: Customer | undefined) => {
         if (updated) {

@@ -52,6 +52,7 @@ export interface Bill {
   invoiceNumber: string;
   customerId: number;
   customerName: string;
+  customerPhone?: string | null;
   status: 'DRAFT' | 'OPEN' | 'PAID' | 'VOID' | 'UNCOLLECTIBLE';
   subtotal: number;
   taxAmount: number;

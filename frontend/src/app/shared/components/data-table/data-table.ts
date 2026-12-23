@@ -17,6 +17,8 @@ export interface DataTableColumn<T> {
   type?: 'text' | 'badge';
   /** Tailwind classes controlling the pill's color — only used when type is 'badge'. */
   badgeClass?: (row: T) => string;
+  /** Mobile cards show prioritized columns first, leaving other fields under More details. */
+  mobilePriority?: number;
 }
 
 /**
@@ -53,6 +55,19 @@ export class DataTable<T> {
   protected readonly displayedColumns = computed(() => {
     const keys = this.columns().map((c) => c.key);
     return this.rowActions() ? [...keys, 'actions'] : keys;
+  });
+
+  protected readonly mobileVisibleColumns = computed(() => {
+    const columns = this.columns();
+    const prioritized = columns
+      .filter((column) => column.mobilePriority !== undefined)
+      .sort((a, b) => a.mobilePriority! - b.mobilePriority!);
+    return prioritized.length ? prioritized : columns.slice(0, 3);
+  });
+
+  protected readonly mobileAdditionalColumns = computed(() => {
+    const visible = this.mobileVisibleColumns();
+    return this.columns().filter((column) => !visible.includes(column));
   });
 
   onPage(event: PageEvent): void {

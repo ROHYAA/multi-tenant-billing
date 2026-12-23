@@ -38,6 +38,23 @@ html {
   }
 }
 
+:root {
+  --sl-primary: #155eef;
+  --sl-primary-hover: #004eeb;
+  --sl-page: #f5f7fb;
+  --sl-surface: #ffffff;
+  --sl-border: #e2e7f0;
+  --sl-text: #172033;
+  --sl-muted: #65718a;
+  --sl-success: #168454;
+  --sl-warning: #a65d00;
+  --sl-danger: #c43232;
+  --sl-radius-sm: 0.5rem;
+  --sl-radius-md: 0.75rem;
+  --sl-radius-lg: 1rem;
+  --sl-shadow-card: 0 1px 2px rgb(16 24 40 / 5%), 0 4px 14px rgb(16 24 40 / 4%);
+}
+
 body {
   // Set a default background, font and text colors for the application using
   // Angular Material's system-level CSS variables. Learn more about these
@@ -48,7 +65,200 @@ body {
 
   // Reset the user agent margin.
   margin: 0;
+  min-width: 320px;
+  color: var(--mat-sys-on-surface, var(--sl-text));
 }
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+* { box-sizing: border-box; }
+
+a { text-underline-offset: 0.18em; }
+
+button, a, input, select, textarea, [tabindex]:not([tabindex='-1']) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.app-main-content {
+  min-height: auto;
+  flex: 1 0 auto;
+  overflow: visible;
+  padding-top: clamp(1rem, 2vw, 1.5rem) !important;
+  padding-right: max(clamp(0.75rem, 2vw, 1.5rem), env(safe-area-inset-right)) !important;
+  padding-bottom: max(clamp(1.5rem, 3vw, 2.5rem), env(safe-area-inset-bottom)) !important;
+  padding-left: max(clamp(0.75rem, 2vw, 1.5rem), env(safe-area-inset-left)) !important;
+}
+
+.app-main-content-native {
+  padding-bottom: max(7rem, env(safe-area-inset-bottom)) !important;
+}
+
+.app-page-width {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+main :where(mat-form-field, input, textarea, select) { min-width: 0; }
+
+main .mat-mdc-form-field { max-width: 100%; }
+
+app-reports-page,
+app-shop-settings-page,
+app-admin-tenants {
+  display: block;
+  min-width: 0;
+}
+
+app-reports-page .mat-mdc-tab-header,
+app-shop-settings-page .mat-mdc-tab-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mat-sys-surface);
+}
+
+app-reports-page .mat-mdc-tab-label-container,
+app-shop-settings-page .mat-mdc-tab-label-container {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+app-reports-page .mat-mdc-tab,
+app-shop-settings-page .mat-mdc-tab {
+  min-width: max-content;
+}
+
+app-reports-page .report-filter-row mat-form-field {
+  flex: 1 1 10rem;
+  max-width: 13rem;
+}
+
+app-reports-page table,
+app-admin-tenants table { font-variant-numeric: tabular-nums; }
+
+.app-status-banner {
+  flex: 0 0 auto;
+  align-items: center;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.app-status-banner-warn { background: #fff1d6; color: #663c00; }
+.app-status-banner-danger { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+
+html.dark .app-status-banner-warn { background: #4d3500; color: #ffe0a3; }
+
+.app-status-banner mat-icon { flex: 0 0 auto; }
+
+app-reports-page .overflow-x-auto > table { min-width: 40rem; }
+
+app-dashboard-page .rounded-lg.border,
+app-reports-page .rounded-lg.border,
+app-payments-page .rounded-lg.border {
+  border-radius: var(--sl-radius-md, 0.75rem);
+}
+
+main :where(button, a[mat-button], a[mat-flat-button], a[mat-stroked-button]) {
+  min-height: 40px;
+}
+
+/* WhatsApp brand green for "Send on WhatsApp" buttons. */
+.whatsapp-button.mat-mdc-outlined-button:not(:disabled),
+.whatsapp-icon.mat-mdc-icon-button:not(:disabled) {
+  color: #1da851;
+}
+.whatsapp-button.mat-mdc-outlined-button:not(:disabled) {
+  border-color: #1da851;
+}
+
+// Material overlays need their own viewport constraints because they render
+// outside the routed page and otherwise can extend behind the phone keyboard.
+.mat-mdc-dialog-container .mat-mdc-dialog-content {
+  min-width: 0;
+  min-height: 0;
+  max-height: min(72dvh, 760px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-surface {
+  overflow: hidden !important;
+}
+
+.cdk-overlay-pane.mat-mdc-dialog-panel {
+  max-width: calc(100vw - 2rem) !important;
+  max-height: calc(100dvh - 2rem) !important;
+  overflow: hidden;
+}
+
+/* The CDK blocks document scrolling for dialogs, but the app shell has its own scroller. */
+body.cdk-global-scrollblock .app-shell-content,
+body.cdk-global-scrollblock .app-sidenav,
+body.cdk-global-scrollblock .app-sidenav .mat-drawer-inner-container {
+  overflow: hidden !important;
+  scrollbar-width: none;
+}
+
+body.cdk-global-scrollblock .app-shell-content::-webkit-scrollbar,
+body.cdk-global-scrollblock .app-sidenav::-webkit-scrollbar,
+body.cdk-global-scrollblock .app-sidenav .mat-drawer-inner-container::-webkit-scrollbar {
+  display: none;
+}
+
+.mat-mdc-dialog-container mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-actions {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+@media (max-width: 480px) {
+  .app-main-content { padding-inline: 0.75rem !important; }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-content {
+    max-height: calc(100dvh - 12rem);
+    padding-inline: 1rem;
+  }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-actions {
+    justify-content: flex-end;
+    padding-inline: 1rem;
+  }
+
+  app-reports-page .mat-mdc-tab,
+  app-shop-settings-page .mat-mdc-tab { min-width: 5.25rem; }
+
+  app-reports-page .report-filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  app-reports-page .report-filter-row mat-form-field { width: 100%; max-width: none; }
+  app-reports-page .report-filter-row button { grid-column: 1 / -1; margin-bottom: 0 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

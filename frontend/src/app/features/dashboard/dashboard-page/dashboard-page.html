@@ -1,5 +1,5 @@
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-  <div>
+﻿<div class="dashboard-page-header mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div class="min-w-0">
     <h1 class="text-xl font-semibold">Dashboard</h1>
     <p class="text-sm opacity-60">Welcome back, {{ userName }}</p>
   </div>
@@ -15,49 +15,80 @@
     Customers/Products sections from the sidebar.
   </div>
 } @else {
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-    <div class="rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
       <div class="text-xs opacity-60">This Month's Revenue</div>
-      <div class="mt-1 text-2xl font-semibold">
+      <div class="mt-1 text-xl font-semibold sm:text-2xl">
         {{ revenueReport() ? currencyFormatter(revenueReport()!.totalRevenue) : '—' }}
       </div>
     </div>
-    <div class="rounded-lg border p-4 border-[var(--mat-sys-error)]">
+    <div class="dashboard-kpi rounded-lg border border-[var(--mat-sys-error)] p-3 sm:p-4">
       <div class="text-xs opacity-60">Outstanding</div>
-      <div class="mt-1 text-2xl font-semibold text-[var(--mat-sys-error)]">
+      <div class="mt-1 text-xl font-semibold text-[var(--mat-sys-error)] sm:text-2xl">
         {{ outstandingReport() ? currencyFormatter(outstandingReport()!.totalOutstanding) : '—' }}
       </div>
     </div>
-    <div class="rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
+    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
       <div class="text-xs opacity-60">Overdue Bills</div>
-      <div class="mt-1 text-2xl font-semibold">{{ outstandingReport()?.overdueCount ?? '—' }}</div>
+      <div class="mt-1 text-xl font-semibold sm:text-2xl">{{ outstandingReport()?.overdueCount ?? '—' }}</div>
+    </div>
+    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
+      <div class="text-xs opacity-60">Paid Bills This Month</div>
+      <div class="mt-1 text-xl font-semibold sm:text-2xl">{{ revenueReport()?.paidInvoiceCount ?? '—' }}</div>
     </div>
   </div>
 
   <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-    <div class="rounded-lg border p-4 lg:col-span-2" style="border-color: var(--mat-sys-outline-variant)">
+    <section class="dashboard-panel rounded-lg border p-4 lg:col-span-2" style="border-color: var(--mat-sys-outline-variant)">
       <h2 class="mb-3 text-sm font-semibold opacity-70">Revenue Collected This Year</h2>
-      @if (!loading()) {
-        <app-bar-chart [data]="chartData()" [valueFormatter]="currencyFormatter" [height]="140" />
+      @if (loading()) {
+        <div class="dashboard-chart-skeleton h-24 rounded-md" aria-label="Loading revenue chart"></div>
+      } @else if (chartData().length > 0) {
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(10rem,1fr)]">
+          <app-bar-chart [data]="chartData()" [valueFormatter]="currencyFormatter" [height]="128" />
+          <section aria-label="Revenue by payment method">
+            <h3 class="mb-2 text-xs font-semibold opacity-70">Payment methods this month</h3>
+            @if (revenueReport()?.revenueByMethod; as methodTotals) {
+              <div class="flex flex-col gap-2">
+                @for (method of paymentMethodKeys; track method) {
+                  @if (methodTotals[method] !== undefined) {
+                    <div class="dashboard-payment-row flex justify-between gap-2 text-sm">
+                      <span>{{ method }}</span>
+                      <span class="font-medium">{{ currencyFormatter(methodTotals[method]!) }}</span>
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </section>
+        </div>
+      } @else {
+        <div class="dashboard-chart-empty flex min-h-24 items-center gap-3 rounded-md px-3">
+          <mat-icon class="opacity-50">bar_chart</mat-icon>
+          <div>
+            <p class="text-sm font-medium">No revenue history yet</p>
+            <p class="text-xs opacity-60">Revenue will appear after bills are recorded.</p>
+          </div>
+        </div>
       }
-    </div>
+    </section>
 
-    <div class="rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
-      <div class="mb-3 flex items-center justify-between">
+    <section class="dashboard-panel rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
+      <div class="mb-3 flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold opacity-70">Recent Bills</h2>
-        <a routerLink="/bills" class="text-xs text-[var(--mat-sys-primary)] hover:underline">View all</a>
+        <a routerLink="/bills" class="shrink-0 text-xs text-[var(--mat-sys-primary)] hover:underline">View all</a>
       </div>
       @if (recentBills().length === 0) {
-        <p class="text-sm opacity-60">No bills yet.</p>
+        <p class="text-sm opacity-60">No bills yet. Create one to start tracking sales.</p>
       } @else {
         <div class="flex flex-col gap-2">
           @for (bill of recentBills(); track bill.id) {
-            <div class="flex items-center justify-between text-sm">
-              <div class="flex flex-col">
-                <span class="font-medium">{{ bill.invoiceNumber }}</span>
-                <span class="text-xs opacity-60">{{ bill.customerName }}</span>
+            <div class="flex min-w-0 items-center justify-between gap-3 text-sm">
+              <div class="flex min-w-0 flex-col">
+                <span class="truncate font-medium">{{ bill.invoiceNumber }}</span>
+                <span class="truncate text-xs opacity-60">{{ bill.customerName }}</span>
               </div>
-              <div class="flex flex-col items-end gap-1">
+              <div class="flex shrink-0 flex-col items-end gap-1">
                 <span>{{ currencyFormatter(bill.totalAmount) }}</span>
                 <span class="rounded-full px-2 py-0.5 text-[10px]" [class]="billStatusClass(bill.status)">{{ bill.status }}</span>
               </div>
@@ -65,6 +96,6 @@
           }
         </div>
       }
-    </div>
+    </section>
   </div>
 }

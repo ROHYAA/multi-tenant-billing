@@ -20,7 +20,9 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { BillDraftStore } from '../bill-draft.store';
 import { CreateBillRequest, PaymentMethod, Product } from '../bill.model';
 import { BillService } from '../bill.service';
-import { printPdf, shareFile } from '../../../shared/utils/file-output';
+import { printPdf, sendOnWhatsApp, shareFile } from '../../../shared/utils/file-output';
+import { AuthService } from '../../../core/auth/auth';
+import { billWhatsAppText } from '../bill-message';
 
 const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'CASH', label: 'Cash' },
@@ -44,6 +46,7 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
     PageHeader,
   ],
   templateUrl: './bill-create.html',
+  styleUrl: './bill-create.scss',
 })
 export class BillCreate {
   private readonly customerService = inject(CustomerService);
@@ -52,6 +55,7 @@ export class BillCreate {
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
 
   protected readonly store = inject(BillDraftStore);
   protected readonly paymentMethods = PAYMENT_METHODS;
@@ -91,6 +95,7 @@ export class BillCreate {
   protected readonly submitting = signal(false);
   protected readonly savedBillId = signal<number | null>(null);
   private readonly savedInvoiceNumber = signal<string | null>(null);
+  private readonly savedTotal = signal<number | null>(null);
   protected readonly printing = signal(false);
 
   constructor() {
@@ -306,6 +311,7 @@ export class BillCreate {
           this.submitting.set(false);
           this.savedBillId.set(bill.id);
           this.savedInvoiceNumber.set(bill.invoiceNumber);
+          this.savedTotal.set(bill.totalAmount);
           this.snackBar.open(
             isCredit
               ? `Bill ${bill.invoiceNumber} saved — due for collection later (see Payments).`
@@ -327,6 +333,19 @@ export class BillCreate {
 
   share(): void {
     this.withPdf((blob, fileName) => shareFile(blob, fileName));
+  }
+
+  /** WhatsApp straight to the customer's chat (by their mobile) with the bill PDF and a message. */
+  whatsapp(): void {
+    const customer = this.store.customer();
+    const text = billWhatsAppText({
+      customerName: customer?.name,
+      isWalkin: customer?.isWalkin,
+      shopName: this.authService.currentUser()?.tenantName,
+      invoiceNumber: this.savedInvoiceNumber() ?? '',
+      total: this.savedTotal() ?? this.store.grandTotal(),
+    });
+    this.withPdf((blob, fileName) => sendOnWhatsApp(blob, fileName, customer?.phone, text));
   }
 
   private withPdf(action: (blob: Blob, fileName: string) => Promise<void>): void {
@@ -353,6 +372,7 @@ export class BillCreate {
     this.store.reset();
     this.savedBillId.set(null);
     this.savedInvoiceNumber.set(null);
+    this.savedTotal.set(null);
     this.customerService.getWalkIn().subscribe((customer) => this.store.setCustomer(customer));
   }
 }

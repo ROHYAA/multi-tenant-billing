@@ -4,68 +4,69 @@
 </h2>
 
 <form [formGroup]="form" (ngSubmit)="submit()">
-  <mat-dialog-content class="flex min-w-0 flex-col gap-2 !pt-1">
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Name</mat-label>
-      <input matInput formControlName="name" />
-      @if (form.controls.name.hasError('required') && form.controls.name.touched) {
-        <mat-error>Name is required</mat-error>
-      }
-      @if (serverError(form.controls.name); as message) {
-        <mat-error>{{ message }}</mat-error>
-      }
-    </mat-form-field>
+  <mat-dialog-content class="product-dialog-content flex min-w-0 flex-col gap-3 !pt-1">
+    <p class="product-dialog-intro">Keep the catalog details used for billing and invoices up to date.</p>
 
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Description</mat-label>
-      <textarea matInput formControlName="description" rows="2"></textarea>
-    </mat-form-field>
-
-    <div class="grid min-w-0 grid-cols-1 gap-x-3 md:grid-cols-2">
+    <section class="product-field-group">
+      <h3>Product information</h3>
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Price</mat-label>
-        <input matInput type="number" min="0" step="0.01" formControlName="price" />
-        @if (form.controls.price.hasError('required') && form.controls.price.touched) {
-          <mat-error>Price is required</mat-error>
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" />
+        @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+          <mat-error>Name is required</mat-error>
         }
-        @if (form.controls.price.hasError('min')) {
-          <mat-error>Price cannot be negative</mat-error>
-        }
+        @if (serverError(form.controls.name); as message) { <mat-error>{{ message }}</mat-error> }
       </mat-form-field>
-
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Tax %</mat-label>
-        <input matInput type="number" min="0" step="0.01" formControlName="taxPercentage" />
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="2"></textarea>
       </mat-form-field>
-    </div>
+    </section>
 
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
-      <mat-label>IMEI</mat-label>
-      <input matInput formControlName="imei" inputmode="numeric" maxlength="16" placeholder="15-digit IMEI" />
-      @if (form.controls.imei.hasError('pattern')) {
-        <mat-error>IMEI must be 14 to 16 digits</mat-error>
-      }
-      <mat-hint>For second-hand phones; printed on the invoice.</mat-hint>
-    </mat-form-field>
+    <section class="product-field-group">
+      <h3>Pricing and tax</h3>
+      <div class="product-form-grid product-form-grid--pair">
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Price</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="price" />
+          @if (form.controls.price.hasError('required') && form.controls.price.touched) {
+            <mat-error>Price is required</mat-error>
+          }
+          @if (form.controls.price.hasError('min')) { <mat-error>Price cannot be negative</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Tax %</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="taxPercentage" />
+        </mat-form-field>
+      </div>
+    </section>
 
-    <div class="grid min-w-0 grid-cols-1 gap-x-3 md:grid-cols-2">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-3">
-        <mat-label>HSN/SAC code</mat-label>
-        <input matInput formControlName="hsnSacCode" placeholder="e.g. 8517" />
-        <mat-hint>GST code — not the IMEI</mat-hint>
+    <section class="product-field-group">
+      <h3>Additional information</h3>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>IMEI</mat-label>
+        <input matInput formControlName="imei" inputmode="numeric" maxlength="16" placeholder="15-digit IMEI" />
+        @if (form.controls.imei.hasError('pattern')) { <mat-error>IMEI must be 14 to 16 digits</mat-error> }
+        <mat-hint>For second-hand phones; printed on the invoice.</mat-hint>
       </mat-form-field>
-
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Unit</mat-label>
-        <input matInput formControlName="unit" placeholder="pcs, kg, hrs…" />
-      </mat-form-field>
-    </div>
+      <div class="product-form-grid product-form-grid--pair">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>HSN/SAC code</mat-label>
+          <input matInput formControlName="hsnSacCode" placeholder="e.g. 8517" />
+          <mat-hint>GST code, not the IMEI</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Unit</mat-label>
+          <input matInput formControlName="unit" placeholder="pcs, kg, hrs" />
+        </mat-form-field>
+      </div>
+    </section>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" (click)="cancel()">Cancel</button>
     <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Product' }}
+      {{ submitting() ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Product' }}
     </button>
   </mat-dialog-actions>
 </form>

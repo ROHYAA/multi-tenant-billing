@@ -1,24 +1,33 @@
-<mat-sidenav-container class="h-full">
+<mat-sidenav-container class="app-shell-container">
   <mat-sidenav
     #drawer
     class="app-sidenav"
     [mode]="isMobile() ? 'over' : 'side'"
     [opened]="isMobile() ? mobileMenuOpen() : true"
+    [class.app-sidenav-collapsed]="!isMobile() && sidebarCollapsed()"
     (closedStart)="mobileMenuOpen.set(false)"
   >
-    <app-sidebar />
+    <app-sidebar [collapsed]="!isMobile() && sidebarCollapsed()" />
   </mat-sidenav>
 
-  <mat-sidenav-content class="flex h-full flex-col">
-    <app-topbar (menuToggle)="toggleMobileMenu()" />
+  <mat-sidenav-content class="app-shell-content flex h-full flex-col">
+    <app-topbar (menuToggle)="toggleNavigation()" />
     @if (statusBanner(); as banner) {
-      <div class="flex items-center gap-2 bg-[var(--mat-sys-error-container)] px-4 py-2 text-sm text-[var(--mat-sys-on-error-container)] sm:px-6">
+      <div
+        class="app-status-banner flex items-start gap-2 px-4 py-2 text-sm sm:px-6"
+        [class.app-status-banner-warn]="banner.icon === 'hourglass_top'"
+        [class.app-status-banner-danger]="banner.icon === 'block'"
+        role="status"
+        aria-live="polite"
+      >
         <mat-icon class="!h-5 !w-5 !text-lg">{{ banner.icon }}</mat-icon>
-        <span>{{ banner.text }}</span>
+        <span><strong>{{ banner.text }}</strong> {{ banner.restrictionText }}</span>
       </div>
     }
-    <main class="min-w-0 flex-1 overflow-auto p-4 sm:p-5 lg:p-6" [class.!pb-28]="nativeApp">
-      <router-outlet />
+    <main class="app-main-content min-w-0" [class.app-main-content-native]="nativeApp">
+      <div class="app-page-width">
+        <router-outlet />
+      </div>
     </main>
   </mat-sidenav-content>
 </mat-sidenav-container>

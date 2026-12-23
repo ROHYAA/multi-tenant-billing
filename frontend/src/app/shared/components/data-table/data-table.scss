@@ -16,19 +16,115 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.app-data-cards { display: none; }
+
+.app-data-card {
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--sl-radius-md, 0.75rem);
+  background: var(--mat-sys-surface);
+}
+
+.app-data-card-field {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.app-data-card-label {
+  flex: 0 0 auto;
+  color: var(--sl-muted, var(--mat-sys-on-surface-variant));
+  font-size: 0.75rem;
+}
+
+.app-data-card-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-data-badge { border-radius: 999px; padding: 0.125rem 0.5rem; }
+
+.app-data-card-details {
+  margin-top: 0.625rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.app-data-card-details summary {
+  width: fit-content;
+  color: var(--mat-sys-primary);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.app-data-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: 0.5rem;
+}
+
+.app-data-cards > .app-data-card + .app-data-card { margin-top: 0.625rem; }
+
 .app-data-table-scroll table {
   min-width: 38rem;
 }
 
+:host ::ng-deep .mat-mdc-header-row {
+  background: var(--mat-sys-surface-container-low);
+}
+
+:host ::ng-deep .mat-mdc-header-cell {
+  color: var(--sl-muted, var(--mat-sys-on-surface-variant));
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .mat-mdc-cell,
+:host ::ng-deep .mat-mdc-header-cell {
+  padding-inline: 1rem;
+}
+
+:host ::ng-deep .mat-mdc-row {
+  min-height: 3.5rem;
+}
+
+:host ::ng-deep .mat-mdc-paginator {
+  background: transparent;
+}
+
 @media (max-width: 480px) {
+  .app-data-table-scroll { border-radius: var(--sl-radius-sm, 0.5rem); }
+
+  :host ::ng-deep .mat-mdc-cell,
+  :host ::ng-deep .mat-mdc-header-cell { padding-inline: 0.75rem; }
+
   :host ::ng-deep .mat-mdc-paginator-container {
     min-height: 56px;
     flex-wrap: wrap;
     justify-content: center;
     padding-inline: 0.5rem;
+    row-gap: 0.25rem;
   }
 
   :host ::ng-deep .mat-mdc-paginator-page-size {
     margin-right: auto;
   }
+}
+
+@media (max-width: 639.98px) {
+  .app-data-table-scroll { display: none; }
+  .app-data-cards { display: flex; flex-direction: column; gap: 0.625rem; }
+  :host ::ng-deep .mat-mdc-paginator-container { justify-content: space-between; }
 }

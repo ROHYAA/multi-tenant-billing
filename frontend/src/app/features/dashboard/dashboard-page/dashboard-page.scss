@@ -1,0 +1,37 @@
+:host { display: block; min-width: 0; }
+
+.dashboard-kpi {
+  min-width: 0;
+  background: var(--mat-sys-surface);
+}
+
+.dashboard-kpi > div:last-child {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-panel {
+  min-width: 0;
+  background: var(--mat-sys-surface);
+}
+
+.dashboard-chart-skeleton {
+  background: linear-gradient(90deg, var(--mat-sys-surface-container-low), var(--mat-sys-surface-container-high), var(--mat-sys-surface-container-low));
+  background-size: 200% 100%;
+  animation: dashboard-shimmer 1.4s ease-in-out infinite;
+}
+
+.dashboard-chart-empty { background: var(--mat-sys-surface-container-low); }
+
+.dashboard-payment-row + .dashboard-payment-row {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: 0.5rem;
+}
+
+@keyframes dashboard-shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-chart-skeleton { animation: none; }
+}

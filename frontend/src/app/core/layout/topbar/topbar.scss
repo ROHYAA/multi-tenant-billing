@@ -1,9 +1,32 @@
 .app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
   background-color: var(--mat-sys-surface);
   border-color: var(--mat-sys-outline-variant);
-  height: 64px;
+  min-height: max(56px, calc(56px + env(safe-area-inset-top)));
+  height: auto;
+  padding-top: env(safe-area-inset-top);
+}
+
+// Let the account button shrink so long emails / shop names truncate instead of pushing the icons off-screen.
+.user-button {
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .app-loading-bar {
   height: 2px;
+}
+
+.user-menu-divider {
+  height: 1px;
+  margin-block: 0.25rem;
+  background: var(--mat-sys-outline-variant);
+}
+
+@media (max-width: 380px) {
+  .app-topbar { gap: 0.125rem; padding-inline: 0.375rem; }
+  .user-button { padding-inline: 0.375rem; }
 }

@@ -40,6 +40,16 @@
       >
         <mat-icon>{{ reprintingId() === bill.id ? 'hourglass_empty' : 'print' }}</mat-icon>
       </button>
+      <button
+        mat-icon-button
+        class="whatsapp-icon"
+        [disabled]="reprintingId() === bill.id"
+        (click)="whatsapp(bill)"
+        [attr.aria-label]="'Send bill ' + bill.invoiceNumber + ' on WhatsApp'"
+        matTooltip="Send on WhatsApp"
+      >
+        <mat-icon>chat</mat-icon>
+      </button>
     </ng-template>
   </app-data-table>
 }

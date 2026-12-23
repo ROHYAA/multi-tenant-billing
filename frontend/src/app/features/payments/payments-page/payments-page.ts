@@ -37,12 +37,13 @@ export class PaymentsPage {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<Bill>[] = [
-    { key: 'invoiceNumber', header: 'Bill No.', sortable: true, cell: (b) => b.invoiceNumber },
-    { key: 'customerName', header: 'Customer', cell: (b) => b.customerName },
-    { key: 'totalAmount', header: 'Total', align: 'right', cell: (b) => this.formatCurrency(b.totalAmount) },
+    { key: 'invoiceNumber', header: 'Bill No.', sortable: true, mobilePriority: 1, cell: (b) => b.invoiceNumber },
+    { key: 'customerName', header: 'Customer', mobilePriority: 2, cell: (b) => b.customerName },
+    { key: 'totalAmount', header: 'Total', mobilePriority: 3, align: 'right', cell: (b) => this.formatCurrency(b.totalAmount) },
     {
       key: 'createdAt',
       header: 'Date',
+      mobilePriority: 4,
       sortable: true,
       align: 'right',
       cell: (b) => new Date(b.createdAt).toLocaleDateString(),

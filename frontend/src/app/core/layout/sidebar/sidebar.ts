@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -35,6 +35,7 @@ export class Sidebar {
   private readonly router = inject(Router);
 
   readonly navItems = computed(() => NAV_ITEMS.filter((item) => this.canSee(item)));
+  readonly collapsed = input(false);
 
   logout(): void {
     this.authService.logout().subscribe(() => this.router.navigate(['/login']));

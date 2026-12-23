@@ -52,12 +52,13 @@ export class CustomerList {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<Customer>[] = [
-    { key: 'name', header: 'Name', sortable: true, cell: (c) => c.name },
-    { key: 'email', header: 'Email', cell: (c) => c.email || '—' },
-    { key: 'phone', header: 'Mobile', cell: (c) => c.phone || '—' },
+    { key: 'name', header: 'Name', sortable: true, mobilePriority: 1, cell: (c) => c.name },
+    { key: 'email', header: 'Email', mobilePriority: 3, cell: (c) => c.email || '—' },
+    { key: 'phone', header: 'Mobile', mobilePriority: 2, cell: (c) => c.phone || '—' },
     {
       key: 'gstin',
       header: 'Status',
+      mobilePriority: 4,
       type: 'badge',
       cell: (c) => (c.gstin ? 'GST Registered' : 'Individual'),
       badgeClass: (c) =>
@@ -119,7 +120,7 @@ export class CustomerList {
 
   openCreateDialog(): void {
     this.dialog
-      .open(CustomerFormDialog, { width: '480px', data: {} })
+      .open(CustomerFormDialog, { width: '560px', maxWidth: 'calc(100vw - 24px)', data: {} })
       .afterClosed()
       .subscribe((customer: Customer | undefined) => {
         if (customer) {
@@ -131,7 +132,7 @@ export class CustomerList {
 
   openEditDialog(customer: Customer): void {
     this.dialog
-      .open(CustomerFormDialog, { width: '480px', data: { customer } })
+      .open(CustomerFormDialog, { width: '560px', maxWidth: 'calc(100vw - 24px)', data: { customer } })
       .afterClosed()
       .subscribe((updated: Customer | undefined) => {
         if (updated) {

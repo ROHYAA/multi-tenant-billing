@@ -16,7 +16,9 @@ import { DataTable, DataTableColumn } from '../../../shared/components/data-tabl
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { Bill } from '../bill.model';
 import { BillService } from '../bill.service';
-import { printPdf } from '../../../shared/utils/file-output';
+import { printPdf, sendOnWhatsApp } from '../../../shared/utils/file-output';
+import { AuthService } from '../../../core/auth/auth';
+import { billWhatsAppText } from '../bill-message';
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'All statuses' },
@@ -55,6 +57,7 @@ export class BillList {
   private readonly billService = inject(BillService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
 
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly statusControl = new FormControl('', { nonNullable: true });
@@ -69,16 +72,17 @@ export class BillList {
   private sort: Sort | null = null;
 
   protected readonly columns: DataTableColumn<Bill>[] = [
-    { key: 'invoiceNumber', header: 'Bill No.', sortable: true, cell: (b) => b.invoiceNumber },
-    { key: 'customerName', header: 'Customer', cell: (b) => b.customerName },
+    { key: 'invoiceNumber', header: 'Bill No.', sortable: true, mobilePriority: 1, cell: (b) => b.invoiceNumber },
+    { key: 'customerName', header: 'Customer', mobilePriority: 2, cell: (b) => b.customerName },
     {
       key: 'status',
       header: 'Status',
+      mobilePriority: 3,
       type: 'badge',
       cell: (b) => b.status,
       badgeClass: (b) => STATUS_BADGE_CLASS[b.status] ?? '',
     },
-    { key: 'totalAmount', header: 'Total', align: 'right', cell: (b) => this.formatCurrency(b.totalAmount) },
+    { key: 'totalAmount', header: 'Total', mobilePriority: 4, align: 'right', cell: (b) => this.formatCurrency(b.totalAmount) },
     {
       key: 'createdAt',
       header: 'Date',
@@ -137,6 +141,31 @@ export class BillList {
         printPdf(blob, `${bill.invoiceNumber}-duplicate.pdf`)
           .catch((err: unknown) =>
             this.snackBar.open((err as Error)?.message || 'Could not open the PDF.', 'Dismiss', { duration: 6000 }),
+          )
+          .finally(() => this.reprintingId.set(null));
+      },
+      error: (err: ApiError) => {
+        this.reprintingId.set(null);
+        this.snackBar.open(err.message || 'Failed to generate PDF.', 'Dismiss', { duration: 6000 });
+      },
+    });
+  }
+
+  /** Send the bill PDF on WhatsApp to the customer's mobile (WhatsApp asks for a contact if none is saved). */
+  whatsapp(bill: Bill): void {
+    this.reprintingId.set(bill.id);
+    const text = billWhatsAppText({
+      customerName: bill.customerName,
+      isWalkin: !bill.customerPhone,
+      shopName: this.authService.currentUser()?.tenantName,
+      invoiceNumber: bill.invoiceNumber,
+      total: bill.totalAmount,
+    });
+    this.billService.downloadPdf(bill.id).subscribe({
+      next: (blob) => {
+        sendOnWhatsApp(blob, `${bill.invoiceNumber}.pdf`, bill.customerPhone, text)
+          .catch((err: unknown) =>
+            this.snackBar.open((err as Error)?.message || 'Could not open WhatsApp.', 'Dismiss', { duration: 6000 }),
           )
           .finally(() => this.reprintingId.set(null));
       },

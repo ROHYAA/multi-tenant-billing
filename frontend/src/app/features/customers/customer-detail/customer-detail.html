@@ -63,9 +63,9 @@
           <mat-card-content class="!pt-2">
             @if (summary(); as s) {
               <dl class="flex flex-col gap-3">
-                <div class="flex items-center justify-between">
+                <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <dt class="text-sm opacity-70">Outstanding</dt>
-                  <dd class="font-medium">{{ (s.outstandingAmount ?? 0) | currency: 'INR' }}</dd>
+                  <dd class="break-words text-right font-medium">{{ (s.outstandingAmount ?? 0) | currency: 'INR' }}</dd>
                 </div>
                 <div class="flex items-center justify-between">
                   <dt class="text-sm opacity-70">Total bills</dt>
@@ -96,9 +96,9 @@
                 <p class="mb-2 text-xs opacity-60">Oldest-first — a recorded payment applies to these in this order.</p>
                 <dl class="flex flex-col gap-2">
                   @for (bill of o.bills; track bill.invoiceId) {
-                    <div class="flex items-center justify-between text-sm">
-                      <dt>{{ bill.invoiceNumber }} <span class="opacity-60">({{ bill.createdAt | date: 'mediumDate' }})</span></dt>
-                      <dd class="font-medium">{{ bill.outstandingAmount | currency: 'INR' }}</dd>
+                    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                      <dt class="min-w-0 break-words">{{ bill.invoiceNumber }} <span class="opacity-60">({{ bill.createdAt | date: 'mediumDate' }})</span></dt>
+                      <dd class="shrink-0 font-medium">{{ bill.outstandingAmount | currency: 'INR' }}</dd>
                     </div>
                   }
                 </dl>

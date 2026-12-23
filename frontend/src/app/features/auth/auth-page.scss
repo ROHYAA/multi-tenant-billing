@@ -11,5 +11,15 @@
 
 .app-auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
+  border-radius: var(--sl-radius-lg, 1rem);
+  box-shadow: var(--sl-shadow-card, 0 1px 2px rgb(16 24 40 / 5%));
+}
+
+.app-auth-card mat-form-field {
+  width: 100%;
+}
+
+@media (max-width: 360px) {
+  .app-auth-card mat-card-content { padding: 1.125rem !important; }
 }

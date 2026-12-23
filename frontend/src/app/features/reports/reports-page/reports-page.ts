@@ -63,11 +63,12 @@ export class ReportsPage {
   protected readonly outstandingError = signal<string | null>(null);
 
   protected readonly outstandingColumns: DataTableColumn<OutstandingItem>[] = [
-    { key: 'invoiceNumber', header: 'Bill No.', cell: (i) => i.invoiceNumber },
-    { key: 'totalAmount', header: 'Total', align: 'right', cell: (i) => this.formatCurrency(i.totalAmount) },
+    { key: 'invoiceNumber', header: 'Bill No.', mobilePriority: 1, cell: (i) => i.invoiceNumber },
+    { key: 'totalAmount', header: 'Total', mobilePriority: 4, align: 'right', cell: (i) => this.formatCurrency(i.totalAmount) },
     {
       key: 'outstandingAmount',
       header: 'Outstanding',
+      mobilePriority: 2,
       align: 'right',
       cell: (i) => this.formatCurrency(i.outstandingAmount),
     },
@@ -80,6 +81,7 @@ export class ReportsPage {
     {
       key: 'overdue',
       header: 'Status',
+      mobilePriority: 3,
       type: 'badge',
       cell: (i) => (i.overdue ? 'Overdue' : 'Current'),
       badgeClass: (i) =>

@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bill-create-page {
+  width: 100%;
+}
+
+.bill-create-page > section {
+  min-width: 0;
+}
+
+.bill-create-page h2 {
+  color: var(--sl-muted, var(--mat-sys-on-surface-variant));
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.bill-line {
+  background: var(--mat-sys-surface);
+  border-radius: var(--sl-radius-md, 0.75rem);
+}
+
+.bill-line input {
+  min-height: 40px;
+}
+
+.bill-summary {
+  background: var(--mat-sys-surface-container-low);
+  border-radius: var(--sl-radius-md, 0.75rem);
+}
+
+.bill-summary > div:last-child {
+  font-size: 1.125rem;
+}
+
+.bill-actions > button {
+  min-height: 44px;
+}
+
+@media (max-width: 767.98px) {
+  .bill-create-page { gap: 1.25rem; }
+
+  .bill-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .bill-line > span:first-child { grid-column: 1 / -1; }
+  .bill-line > label { align-self: center; }
+  .bill-line > input { width: 100%; max-width: none; }
+  .bill-line > span:not(:first-child) { align-self: center; }
+  .bill-line > button { justify-self: end; }
+  .bill-actions { flex-wrap: wrap; }
+  .bill-actions > button { min-width: 0; }
+}
+
+@media (max-width: 480px) {
+  .bill-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bill-entry-grid > mat-form-field { width: 100%; }
+  .bill-entry-grid > div { align-self: center; }
+  .bill-entry-grid > button { min-height: 44px; }
+  .bill-summary { padding: 0.875rem; }
+  .bill-actions > button { width: 100%; }
+  .bill-line input { font-size: 1rem; }
+}
+
+@media (min-width: 1280px) {
+  .bill-create-page {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);
+    grid-template-areas:
+      'customer summary'
+      'item summary'
+      'cart payment'
+      'cart actions';
+    align-items: start;
+    gap: 1.25rem 1.5rem;
+  }
+
+  .bill-customer-section { grid-area: customer; }
+  .bill-item-section { grid-area: item; }
+  .bill-cart-section { grid-area: cart; }
+  .bill-summary {
+    grid-area: summary;
+    position: sticky;
+    top: calc(4.5rem + env(safe-area-inset-top));
+  }
+  .bill-payment-section { grid-area: payment; }
+  .bill-actions { grid-area: actions; }
+}

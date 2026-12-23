@@ -27,6 +27,7 @@ export interface ProductFormDialogData {
     MatInputModule,
   ],
   templateUrl: './product-form-dialog.html',
+  styleUrl: './product-form-dialog.scss',
 })
 export class ProductFormDialog {
   private readonly fb = inject(FormBuilder);
