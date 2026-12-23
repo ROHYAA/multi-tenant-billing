@@ -67,10 +67,6 @@ public class TenantAuthService {
         Role ownerRole = roleRepository.findByName("OWNER")
                 .orElseThrow(() -> ResourceException.notFound("Role", "ROLE_OWNER"));
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw AuthException.emailAlreadyExists(request.getEmail());
-        }
-
         User owner = new User();
         owner.setName(request.getName());
         owner.setEmail(request.getEmail());
@@ -86,7 +82,7 @@ public class TenantAuthService {
                 ownerRole.getId(),
                 savedUser.getTokenVersion()
         ));
-        tokenPair.setRefreshToken(refreshTokenService.createRefreshToken(savedUser).getToken());
+        tokenPair.setRefreshToken(refreshTokenService.createInitialRefreshToken(savedUser).getToken());
 
         long expiresIn = jwtTokenProvider.getJwtExpiration() / 1000;
         // Plan/subscription concept archived with the platform-billing module —
@@ -99,8 +95,7 @@ public class TenantAuthService {
         // permission-gated UI element until their next login or token
         // refresh (the schema's role_permissions are already seeded by
         // Flyway before this method runs, so this is safe to read now).
-        String schemaName = schemaCacheService.resolveSchemaName(tenant.getId());
-        Set<String> permissionSet = permissionCacheService.getPermissions(schemaName, savedUser.getId(), ownerRole.getId());
+        Set<String> permissionSet = permissionCacheService.getPermissions(tenant.getSchemaName(), savedUser.getId(), ownerRole.getId());
         List<String> permissions = permissionSet.stream()
                 .map(name -> name.startsWith("PERMISSION_") ? name.substring("PERMISSION_".length()) : name)
                 .collect(Collectors.toList());
@@ -126,10 +121,11 @@ public class TenantAuthService {
     }
 
     @Transactional
-    public AuthResponse loginInTenantSchema(LoginRequest request, Shop tenant, String ipAddress, String deviceInfo, TokenPair tokenPair) {
+    public AuthResponse loginInTenantSchema(LoginRequest request, Shop tenant, String schemaName,
+            String ipAddress, String deviceInfo, TokenPair tokenPair) {
         log.info("Processing login in tenant schema...");
 
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmailWithRole(request.getEmail())
                 .orElseThrow(AuthException::invalidCredentials);
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -156,7 +152,6 @@ public class TenantAuthService {
 
         long expiresIn = jwtTokenProvider.getJwtExpiration() / 1000;
 
-        String schemaName = schemaCacheService.resolveSchemaName(tenant.getId());
         Set<String> permissionSet = permissionCacheService.getPermissions(schemaName, user.getId(), user.getRole().getId());
         List<String> permissions = permissionSet.stream()
                 .map(name -> name.startsWith("PERMISSION_") ? name.substring("PERMISSION_".length()) : name)
@@ -214,7 +209,8 @@ public class TenantAuthService {
     }
 
     @Transactional
-    public AuthResponse refreshInTenantSchema(RefreshTokenRequest request, Shop tenant, TokenPair tokenPair) {
+    public AuthResponse refreshInTenantSchema(RefreshTokenRequest request, Shop tenant, String schemaName,
+            TokenPair tokenPair) {
         log.info("Refreshing token in tenant schema...");
 
         RefreshToken validToken = refreshTokenService.validateRefreshToken(request.getRefreshToken());
@@ -234,7 +230,6 @@ public class TenantAuthService {
 
         long expiresIn = jwtTokenProvider.getJwtExpiration() / 1000;
 
-        String schemaName = schemaCacheService.resolveSchemaName(tenant.getId());
         Set<String> permissionSet = permissionCacheService.getPermissions(schemaName, user.getId(), user.getRole().getId());
         List<String> permissions = permissionSet.stream()
                 .map(name -> name.startsWith("PERMISSION_") ? name.substring("PERMISSION_".length()) : name)

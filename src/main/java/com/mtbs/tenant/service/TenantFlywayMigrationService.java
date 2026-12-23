@@ -36,6 +36,15 @@ public class TenantFlywayMigrationService {
      * migrate() call — a no-op when there's nothing to repair.
      */
     public void createSchemaAndMigrate(String schemaName) {
+        migrateSchema(schemaName, true);
+    }
+
+    /** Fresh signup schemas have no existing migration history to repair. */
+    public void createFreshSchemaAndMigrate(String schemaName) {
+        migrateSchema(schemaName, false);
+    }
+
+    private void migrateSchema(String schemaName, boolean repairHistory) {
         log.info("Creating schema and running migrations for tenant: {}", schemaName);
         try {
             // Create schema if it doesn't exist
@@ -51,7 +60,9 @@ public class TenantFlywayMigrationService {
                     .schemas(schemaName)
                     .baselineOnMigrate(true)
                     .load();
-            flyway.repair();
+            if (repairHistory) {
+                flyway.repair();
+            }
             flyway.migrate();
 
             log.info("Successfully created schema and ran migrations for: {}", schemaName);

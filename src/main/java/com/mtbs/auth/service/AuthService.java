@@ -56,8 +56,8 @@ public class AuthService {
             throw TenantException.suspended(tenant.getId());
         }
 
-        // Step 3: Resolve schemaName (Redis → DB)
-        String schemaName = schemaCacheService.resolveSchemaName(tenantId);
+        // The shop row already contains schemaName; use it to fill a cold cache without a second DB query.
+        String schemaName = schemaCacheService.resolveSchemaName(tenantId, tenant.getSchemaName());
 
         // Step 4: Set TenantContext
         TenantContext.setTenantId(tenant.getId());
@@ -65,11 +65,9 @@ public class AuthService {
 
         // Step 5: Delegate to tenant-scoped auth service
         TokenPair tokenPair = TokenPair.builder().build();
-        TenantContext.setTenantId(tenant.getId());
-        TenantContext.setCurrentSchema(schemaName);
         try {
             AuthResponse result = tenantAuthService.loginInTenantSchema(
-                    request, tenant, ipAddress, deviceInfo, tokenPair);
+                    request, tenant, schemaName, ipAddress, deviceInfo, tokenPair);
             
             // Set HttpOnly cookies if tokens were generated
             String accessToken = tokenPair.getAccessToken();
@@ -115,7 +113,7 @@ public class AuthService {
         }
 
         // Step 3: Resolve schemaName
-        String schemaName = schemaCacheService.resolveSchemaName(tenantId);
+        String schemaName = schemaCacheService.resolveSchemaName(tenantId, tenant.getSchemaName());
 
         // Step 4: Set TenantContext
         TenantContext.setTenantId(tenant.getId());
@@ -123,10 +121,8 @@ public class AuthService {
 
         // Step 5: Delegate to tenant-scoped auth service
         TokenPair tokenPair = TokenPair.builder().build();
-        TenantContext.setTenantId(tenant.getId());
-        TenantContext.setCurrentSchema(schemaName);
         try {
-            AuthResponse result = tenantAuthService.refreshInTenantSchema(request, tenant, tokenPair);
+            AuthResponse result = tenantAuthService.refreshInTenantSchema(request, tenant, schemaName, tokenPair);
             
             // Set HttpOnly cookies for new tokens
             String accessToken = tokenPair.getAccessToken();

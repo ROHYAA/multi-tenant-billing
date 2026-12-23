@@ -40,6 +40,18 @@ public class SchemaCacheService {
         return schemaName;
     }
 
+    /** Reuse a schema name already loaded with its tenant instead of querying public.shops again. */
+    public String resolveSchemaName(Long tenantId, String knownSchemaName) {
+        String key = buildKey(tenantId);
+        String cached = stringRedisTemplate.opsForValue().get(key);
+        if (cached != null) {
+            return cached;
+        }
+
+        stringRedisTemplate.opsForValue().set(key, knownSchemaName, CACHE_TTL);
+        return knownSchemaName;
+    }
+
     /** Used by JwtAuthenticationFilter to block writes for non-ACTIVE (e.g. PENDING_APPROVAL) tenants. */
     public Status resolveStatus(Long tenantId) {
         String key = STATUS_KEY_PREFIX + tenantId;

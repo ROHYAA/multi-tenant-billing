@@ -1,8 +1,5 @@
 package com.mtbs.auth.service;
 
-import com.mtbs.auth.entity.Permission;
-import com.mtbs.auth.entity.RolePermission;
-import com.mtbs.auth.repository.PermissionRepository;
 import com.mtbs.auth.repository.RolePermissionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +10,6 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -28,7 +24,6 @@ public class PermissionCacheService {
 
     private final StringRedisTemplate stringRedisTemplate;
     private final RolePermissionRepository rolePermissionRepository;
-    private final PermissionRepository permissionRepository;
 
     public Set<String> getPermissions(String schemaName, Long userId, Long roleId) {
         String key = buildCacheKey(schemaName, userId);
@@ -42,17 +37,7 @@ public class PermissionCacheService {
         log.debug("Permission cache MISS for schema={} userId={} — loading from DB",
                 schemaName, userId);
 
-        List<RolePermission> rolePerms = rolePermissionRepository.findByRoleId(roleId);
-
-        Set<Long> permissionIds = rolePerms.stream()
-                .map(rp -> rp.getPermission().getId())
-                .collect(Collectors.toSet());
-
-        List<Permission> perms = permissionRepository.findAllById(permissionIds);
-
-        Set<String> names = perms.stream()
-                .map(Permission::getName)
-                .collect(Collectors.toSet());
+        Set<String> names = new HashSet<>(rolePermissionRepository.findPermissionNamesByRoleId(roleId));
 
         String value = String.join(",", names);
         stringRedisTemplate.opsForValue().set(

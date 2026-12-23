@@ -25,7 +25,16 @@ public class RefreshTokenService {
     public RefreshToken createRefreshToken(User user) {
         log.info("Creating new refresh token for user: {}", user.getEmail());
         revokeAllUserTokens(user);
+        return persistRefreshToken(user);
+    }
 
+    /** New users cannot have previous refresh tokens, so signup can skip the DELETE query. */
+    @Transactional
+    public RefreshToken createInitialRefreshToken(User user) {
+        return persistRefreshToken(user);
+    }
+
+    private RefreshToken persistRefreshToken(User user) {
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setUser(user);
         refreshToken.setToken(UUID.randomUUID().toString());

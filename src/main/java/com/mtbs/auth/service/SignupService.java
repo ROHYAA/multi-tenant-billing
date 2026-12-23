@@ -67,7 +67,7 @@ public class SignupService {
 
         // 4. Provision schema + run all tenant Flyway migrations
         try {
-            tenantFlywayMigrationService.createSchemaAndMigrate(schemaName);
+            tenantFlywayMigrationService.createFreshSchemaAndMigrate(schemaName);
         } catch (Exception e) {
             log.error("Schema provisioning failed for schemaName={}", schemaName, e);
             markTenantFailed(tenant.getId());

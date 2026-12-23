@@ -52,9 +52,9 @@ class AuthServiceTest {
             // TenantAuthService does the same, so the mock must too, or
             // AuthService.login()'s "if (accessToken != null)" cookie branch
             // never fires.
-            when(mock.loginInTenantSchema(any(), any(), anyString(), anyString(), any()))
+            when(mock.loginInTenantSchema(any(), any(), anyString(), anyString(), anyString(), any()))
                 .thenAnswer(invocation -> {
-                    TokenPair tokenPair = invocation.getArgument(4);
+                    TokenPair tokenPair = invocation.getArgument(5);
                     tokenPair.setAccessToken("mock_access_token");
                     tokenPair.setRefreshToken("mock_refresh_token");
                     return AuthResponse.forTenantUser(
@@ -62,9 +62,9 @@ class AuthServiceTest {
                             List.of(), 1L, "Test Shop", false, false, false, Status.ACTIVE, null, null);
                 });
 
-            when(mock.refreshInTenantSchema(any(), any(), any()))
+            when(mock.refreshInTenantSchema(any(), any(), anyString(), any()))
                 .thenAnswer(invocation -> {
-                    TokenPair tokenPair = invocation.getArgument(2);
+                    TokenPair tokenPair = invocation.getArgument(3);
                     tokenPair.setAccessToken("mock_new_access_token");
                     tokenPair.setRefreshToken("mock_new_refresh_token");
                     return AuthResponse.forTenantUser(
