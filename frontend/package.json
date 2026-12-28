@@ -10,6 +10,7 @@
     "build:capacitor": "ng build --configuration=capacitor",
     "build:capacitor:prod": "node scripts/assert-capacitor-prod.mjs && ng build --configuration=capacitor-prod",
     "cap:sync": "npm run build:capacitor && npx cap sync android",
+    "cap:sync:usb": "ng build --configuration=capacitor-usb && npx cap sync android",
     "cap:open": "npx cap open android",
     "cap:run": "npx cap run android",
     "cap:release": "node scripts/cap-release.mjs",

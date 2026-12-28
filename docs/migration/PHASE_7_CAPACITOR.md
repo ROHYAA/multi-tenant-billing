@@ -60,3 +60,16 @@ PHP_BINARY=C:\path\to\php.exe node scripts/lan-server.mjs   # LAN :8000 -> PHP 1
 ```
 
 The debug APK (`environment.capacitor.ts`) talks to `http://10.0.0.56:8000`. Production uses nginx/Apache + PHP-FPM over HTTPS and is not affected.
+
+## Mobile UI fixes and WhatsApp (2026-10-29)
+
+Verified on a vivo V2151 (Android 14) over USB, and at 392 px width in Chrome.
+
+| Point | Change |
+|---|---|
+| Messages hidden behind the ad | All snackbars now appear at the **top** (`MAT_SNACK_BAR_DEFAULT_OPTIONS` in `app.config.ts`). The AdMob banner sits at the bottom. |
+| WhatsApp | **Send on WhatsApp** on New Bill (after saving) and on every row in the bill list. In the app, the `ShopLedgerFiles.shareToWhatsApp` plugin method opens WhatsApp (or WhatsApp Business) with the bill PDF attached and a ready message, straight into the customer's chat using their mobile (10-digit numbers get `91`). With no number saved, WhatsApp asks for a contact. If WhatsApp isn't installed, the share sheet opens instead. In a browser, the PDF downloads and `wa.me` opens with the message text. Manifest `<queries>` declare `com.whatsapp` and `com.whatsapp.w4b`. |
+| Long email in the header | On phones the header shows only the shop name, truncated. Email and role are in the account menu. The notifications bell is hidden on phones. |
+| Add Product dialog overlapping | Dialogs may use up to 95 vw (`MAT_DIALOG_DEFAULT_OPTIONS`). Product form grids are one column on phones, with shorter hints. |
+
+USB testing without Wi-Fi: `npm run cap:sync:usb` (uses `environment.capacitor.usb.ts` → `http://localhost:8000`), then `adb reverse tcp:8000 tcp:8000`, with `backend-laravel/scripts/lan-server.mjs` running.

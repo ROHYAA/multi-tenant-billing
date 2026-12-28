@@ -1,101 +1,237 @@
-﻿<div class="dashboard-page-header mb-5 flex flex-wrap items-center justify-between gap-3">
-  <div class="min-w-0">
-    <h1 class="text-xl font-semibold">Dashboard</h1>
-    <p class="text-sm opacity-60">Welcome back, {{ userName }}</p>
-  </div>
-  <button mat-flat-button color="primary" routerLink="/bills/new">
-    <mat-icon>add</mat-icon>
-    New Bill
-  </button>
-</div>
+﻿<main class="dashboard-content">
+  <header class="dashboard-header">
+    <div class="min-w-0">
+      <p class="dashboard-eyebrow">SHOPLEDGER OVERVIEW</p>
+      <h1>Dashboard</h1>
+      <p class="dashboard-welcome">Good to see you, {{ userName() }}. Hereâ€™s how your business is doing.</p>
+    </div>
+    @if (canViewBilling()) {
+      <a
+        mat-flat-button
+        color="primary"
+        routerLink="/bills/new"
+        class="dashboard-new-bill"
+        aria-label="Create a new bill"
+      >
+        <mat-icon>add</mat-icon>
+        New Bill
+      </a>
+    }
+  </header>
 
-@if (!canViewBilling) {
-  <div class="rounded-lg border p-6 text-sm opacity-70" style="border-color: var(--mat-sys-outline-variant)">
-    You don't have permission to view billing figures. Ask an admin for the BILLING_MANAGE permission, or use the
-    Customers/Products sections from the sidebar.
-  </div>
-} @else {
-  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
-      <div class="text-xs opacity-60">This Month's Revenue</div>
-      <div class="mt-1 text-xl font-semibold sm:text-2xl">
-        {{ revenueReport() ? currencyFormatter(revenueReport()!.totalRevenue) : '—' }}
-      </div>
-    </div>
-    <div class="dashboard-kpi rounded-lg border border-[var(--mat-sys-error)] p-3 sm:p-4">
-      <div class="text-xs opacity-60">Outstanding</div>
-      <div class="mt-1 text-xl font-semibold text-[var(--mat-sys-error)] sm:text-2xl">
-        {{ outstandingReport() ? currencyFormatter(outstandingReport()!.totalOutstanding) : '—' }}
-      </div>
-    </div>
-    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
-      <div class="text-xs opacity-60">Overdue Bills</div>
-      <div class="mt-1 text-xl font-semibold sm:text-2xl">{{ outstandingReport()?.overdueCount ?? '—' }}</div>
-    </div>
-    <div class="dashboard-kpi rounded-lg border p-3 sm:p-4" style="border-color: var(--mat-sys-outline-variant)">
-      <div class="text-xs opacity-60">Paid Bills This Month</div>
-      <div class="mt-1 text-xl font-semibold sm:text-2xl">{{ revenueReport()?.paidInvoiceCount ?? '—' }}</div>
-    </div>
-  </div>
+  @if (canViewBilling()) {
+    <section class="dashboard-kpi-grid" aria-label="Business overview">
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-icon dashboard-kpi-icon-blue"><mat-icon>point_of_sale</mat-icon></div>
+        <div class="dashboard-kpi-copy">
+          <h2>Today's Sales</h2>
+          @if (todayLoading()) {
+            <div class="dashboard-value-skeleton" aria-label="Loading today's sales"></div>
+          } @else if (todayError()) {
+            <button class="dashboard-retry-link" type="button" [title]="todayError()" (click)="loadTodayRevenue()">
+              Unable to load · retry
+            </button>
+          } @else {
+            <p class="dashboard-kpi-value">{{ currencyFormatter(todayRevenue() ?? 0) }}</p>
+          }
+          <p class="dashboard-kpi-footnote">{{ todayLabel }} Â· confirmed payments</p>
+        </div>
+      </article>
 
-  <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-    <section class="dashboard-panel rounded-lg border p-4 lg:col-span-2" style="border-color: var(--mat-sys-outline-variant)">
-      <h2 class="mb-3 text-sm font-semibold opacity-70">Revenue Collected This Year</h2>
-      @if (loading()) {
-        <div class="dashboard-chart-skeleton h-24 rounded-md" aria-label="Loading revenue chart"></div>
-      } @else if (chartData().length > 0) {
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(10rem,1fr)]">
-          <app-bar-chart [data]="chartData()" [valueFormatter]="currencyFormatter" [height]="128" />
-          <section aria-label="Revenue by payment method">
-            <h3 class="mb-2 text-xs font-semibold opacity-70">Payment methods this month</h3>
-            @if (revenueReport()?.revenueByMethod; as methodTotals) {
-              <div class="flex flex-col gap-2">
-                @for (method of paymentMethodKeys; track method) {
-                  @if (methodTotals[method] !== undefined) {
-                    <div class="dashboard-payment-row flex justify-between gap-2 text-sm">
-                      <span>{{ method }}</span>
-                      <span class="font-medium">{{ currencyFormatter(methodTotals[method]!) }}</span>
-                    </div>
-                  }
-                }
-              </div>
-            }
-          </section>
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-icon dashboard-kpi-icon-blue"><mat-icon>calendar_month</mat-icon></div>
+        <div class="dashboard-kpi-copy">
+          <h2>Monthly Revenue</h2>
+          @if (monthlyLoading()) {
+            <div class="dashboard-value-skeleton" aria-label="Loading monthly revenue"></div>
+          } @else if (monthlyError()) {
+            <button class="dashboard-retry-link" type="button" [title]="monthlyError()" (click)="loadMonthlyRevenue()">
+              Unable to load · retry
+            </button>
+          } @else {
+            <p class="dashboard-kpi-value">{{ currencyFormatter(monthlyReport()?.totalRevenue ?? 0) }}</p>
+          }
+          <p class="dashboard-kpi-footnote">Confirmed payments this month</p>
         </div>
-      } @else {
-        <div class="dashboard-chart-empty flex min-h-24 items-center gap-3 rounded-md px-3">
-          <mat-icon class="opacity-50">bar_chart</mat-icon>
-          <div>
-            <p class="text-sm font-medium">No revenue history yet</p>
-            <p class="text-xs opacity-60">Revenue will appear after bills are recorded.</p>
-          </div>
+      </article>
+
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-icon dashboard-kpi-icon-blue"><mat-icon>account_balance_wallet</mat-icon></div>
+        <div class="dashboard-kpi-copy">
+          <h2>Outstanding Amount</h2>
+          @if (outstandingLoading()) {
+            <div class="dashboard-value-skeleton" aria-label="Loading outstanding amount"></div>
+          } @else if (outstandingError()) {
+            <button class="dashboard-retry-link" type="button" [title]="outstandingError()" (click)="loadOutstanding()">
+              Unable to load · retry
+            </button>
+          } @else {
+            <p class="dashboard-kpi-value">{{ currencyFormatter(outstandingReport()?.totalOutstanding ?? 0) }}</p>
+          }
+          <p class="dashboard-kpi-footnote">Across open bills</p>
         </div>
-      }
+      </article>
+
+      <article class="dashboard-kpi">
+        <div class="dashboard-kpi-icon dashboard-kpi-icon-blue"><mat-icon>receipt_long</mat-icon></div>
+        <div class="dashboard-kpi-copy">
+          <h2>Total Bills</h2>
+          @if (billsLoading()) {
+            <div class="dashboard-value-skeleton" aria-label="Loading total bills"></div>
+          } @else if (billsError()) {
+            <button class="dashboard-retry-link" type="button" [title]="billsError()" (click)="loadBills()">
+              Unable to load · retry
+            </button>
+          } @else {
+            <p class="dashboard-kpi-value">{{ totalBills() ?? 0 | number }}</p>
+          }
+          <p class="dashboard-kpi-footnote">All bills recorded</p>
+        </div>
+      </article>
     </section>
 
-    <section class="dashboard-panel rounded-lg border p-4" style="border-color: var(--mat-sys-outline-variant)">
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold opacity-70">Recent Bills</h2>
-        <a routerLink="/bills" class="shrink-0 text-xs text-[var(--mat-sys-primary)] hover:underline">View all</a>
-      </div>
-      @if (recentBills().length === 0) {
-        <p class="text-sm opacity-60">No bills yet. Create one to start tracking sales.</p>
-      } @else {
-        <div class="flex flex-col gap-2">
-          @for (bill of recentBills(); track bill.id) {
-            <div class="flex min-w-0 items-center justify-between gap-3 text-sm">
-              <div class="flex min-w-0 flex-col">
-                <span class="truncate font-medium">{{ bill.invoiceNumber }}</span>
-                <span class="truncate text-xs opacity-60">{{ bill.customerName }}</span>
-              </div>
-              <div class="flex shrink-0 flex-col items-end gap-1">
-                <span>{{ currencyFormatter(bill.totalAmount) }}</span>
-                <span class="rounded-full px-2 py-0.5 text-[10px]" [class]="billStatusClass(bill.status)">{{ bill.status }}</span>
-              </div>
-            </div>
+    @if (canViewBilling() || canManageCustomers() || canManageProducts()) {
+      <section class="dashboard-quick-actions" aria-label="Quick actions">
+        <div>
+          <h2>Quick actions</h2>
+          <p>Get common tasks done faster.</p>
+        </div>
+        <div class="dashboard-action-list">
+          @if (canViewBilling()) {
+            <a mat-stroked-button routerLink="/bills/new">
+              <mat-icon>add</mat-icon>
+              New Bill
+            </a>
+          }
+          @if (canManageCustomers()) {
+            <button mat-stroked-button type="button" (click)="addCustomer()">
+              <mat-icon>person_add</mat-icon>
+              Add Customer
+            </button>
+          }
+          @if (canManageProducts()) {
+            <button mat-stroked-button type="button" (click)="addProduct()">
+              <mat-icon>add_box</mat-icon>
+              Add Product
+            </button>
           }
         </div>
-      }
+      </section>
+    }
+
+    <div class="dashboard-panels">
+      <section class="dashboard-panel dashboard-sales-panel" aria-labelledby="dashboard-sales-title">
+        <div class="dashboard-panel-heading">
+          <div>
+            <h2 id="dashboard-sales-title">Sales trend</h2>
+            <p>Revenue collected over the last 12 months</p>
+          </div>
+          <span class="dashboard-period-chip"><mat-icon>schedule</mat-icon> 12 months</span>
+        </div>
+
+        @if (chartLoading()) {
+          <div class="dashboard-chart-skeleton" aria-label="Loading sales trend"></div>
+        } @else if (chartError()) {
+          <div class="dashboard-inline-error" role="alert">
+            <span>{{ chartError() }}</span>
+            <button mat-button type="button" (click)="loadTrend()">Retry</button>
+          </div>
+        } @else if (hasTrendData()) {
+          <app-bar-chart
+            [data]="chartData()"
+            [valueFormatter]="currencyFormatter"
+            [axisFormatter]="compactCurrencyFormatter"
+            [height]="204"
+          />
+        } @else {
+          <div class="dashboard-empty-state" role="status">
+            <span class="dashboard-empty-icon"><mat-icon>bar_chart</mat-icon></span>
+            <div>
+              <h3>No collected sales yet</h3>
+              <p>Confirmed payments will appear here as your shop records sales.</p>
+            </div>
+          </div>
+        }
+
+        @if (paymentMethods().length > 0) {
+          <div class="dashboard-methods">
+            <h3>Payment methods Â· this month</h3>
+            <div class="dashboard-method-list">
+              @for (method of paymentMethods(); track method[0]) {
+                <div class="dashboard-method-row">
+                  <span>{{ method[0] }}</span>
+                  <strong>{{ currencyFormatter(method[1]!) }}</strong>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="dashboard-panel dashboard-bills-panel" aria-labelledby="dashboard-bills-title">
+        <div class="dashboard-panel-heading">
+          <div>
+            <h2 id="dashboard-bills-title">Recent bills</h2>
+            <p>Your latest billing activity</p>
+          </div>
+          <a mat-button routerLink="/bills" class="dashboard-view-all">View all</a>
+        </div>
+
+        @if (billsLoading()) {
+          <div class="dashboard-chart-skeleton dashboard-bill-loading" aria-label="Loading recent bills"></div>
+        } @else if (billsError()) {
+          <div class="dashboard-inline-error" role="alert">
+            <span>{{ billsError() }}</span>
+            <button mat-button type="button" (click)="loadBills()">Retry</button>
+          </div>
+        } @else if (recentBills().length === 0) {
+          <div class="dashboard-empty-state dashboard-bills-empty" role="status">
+            <span class="dashboard-empty-icon"><mat-icon>receipt_long</mat-icon></span>
+            <div>
+              <h3>No bills yet</h3>
+              <p>Create your first bill to start tracking sales.</p>
+              <a mat-button routerLink="/bills/new">Create a bill</a>
+            </div>
+          </div>
+        } @else {
+          <div class="dashboard-bill-list">
+            @for (bill of recentBills(); track bill.id) {
+              <article class="dashboard-bill-row">
+                <div class="dashboard-bill-main">
+                  <div class="dashboard-bill-id">
+                    <mat-icon>receipt</mat-icon>
+                    <span>{{ bill.invoiceNumber }}</span>
+                  </div>
+                  <p class="dashboard-bill-customer">{{ bill.customerName || 'Walk-in customer' }}</p>
+                  <p class="dashboard-bill-date">{{ billDate(bill.createdAt) }}</p>
+                </div>
+                <div class="dashboard-bill-total">
+                  <strong>{{ currencyFormatter(bill.totalAmount) }}</strong>
+                  <span class="dashboard-status" [class]="billStatusClass(bill.status)">{{ bill.status }}</span>
+                </div>
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="dashboard-reprint"
+                  [attr.aria-label]="'Reprint ' + bill.invoiceNumber"
+                  [title]="'Reprint ' + bill.invoiceNumber"
+                  (click)="reprint(bill)"
+                >
+                  <mat-icon>print</mat-icon>
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="dashboard-panel dashboard-no-permission" role="status">
+      <span class="dashboard-empty-icon"><mat-icon>lock</mat-icon></span>
+      <div>
+        <h2>Billing overview unavailable</h2>
+        <p>Ask your shop administrator for billing access. You can still use the sections available in your account.</p>
+      </div>
     </section>
-  </div>
-}
+  }
+</main>

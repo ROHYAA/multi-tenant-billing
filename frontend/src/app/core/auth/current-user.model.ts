@@ -3,6 +3,8 @@ export type TenantStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'REGISTERED' | 
 /** Mirrors com.mtbs.auth.dto.auth.AuthResponse — flattened for frontend convenience. */
 export interface CurrentUser {
   userId: number;
+  /** Available from GET /auth/me; login responses may omit it. */
+  name?: string;
   email: string;
   role: string;
   permissions: string[];
@@ -34,7 +36,7 @@ export interface SignupRequest {
 
 /** Raw shape of com.mtbs.auth.dto.auth.AuthResponse, before flattening into CurrentUser. */
 export interface AuthResponseDto {
-  user: { userId: number; email: string; role: string; permissions: string[] | null };
+  user: { userId: number; name?: string; email: string; role: string; permissions: string[] | null };
   /** Present only when the API saw X-ShopLedger-Client: capacitor. Website logins omit this. */
   tokens?: { accessToken: string; refreshToken: string; tokenType?: string };
   tenant: {
@@ -51,6 +53,7 @@ export interface AuthResponseDto {
 export function toCurrentUser(dto: AuthResponseDto): CurrentUser {
   return {
     userId: dto.user.userId,
+    name: dto.user.name,
     email: dto.user.email,
     role: dto.user.role,
     permissions: dto.user.permissions ?? [],
@@ -93,6 +96,7 @@ export interface UserProfileResponseDto {
 export function toCurrentUserFromProfile(dto: UserProfileResponseDto): CurrentUser {
   return {
     userId: dto.userId,
+    name: dto.name,
     email: dto.email,
     role: dto.role,
     permissions: dto.permissions ?? [],

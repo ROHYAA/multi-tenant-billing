@@ -25,15 +25,19 @@ export interface BarChartPoint {
 export class BarChart {
   readonly data = input.required<BarChartPoint[]>();
   readonly valueFormatter = input<(value: number) => string>((v) => v.toLocaleString('en-IN'));
+  readonly axisFormatter = input<(value: number) => string>(
+    (v) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v),
+  );
   readonly height = input(160);
 
   protected readonly maxValue = computed(() => Math.max(1, ...this.data().map((d) => d.value)));
+  protected readonly middleValue = computed(() => this.maxValue() / 2);
 
   protected readonly bars = computed(() => {
     const max = this.maxValue();
     return this.data().map((d) => ({
       ...d,
-      heightPercent: Math.max(2, Math.round((d.value / max) * 100)),
+      heightPercent: d.value <= 0 ? 0 : Math.max(2, Math.round((d.value / max) * 100)),
       formatted: this.valueFormatter()(d.value),
     }));
   });

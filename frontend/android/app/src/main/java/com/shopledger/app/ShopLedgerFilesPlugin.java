@@ -72,6 +72,67 @@ public class ShopLedgerFilesPlugin extends Plugin {
         }
     }
 
+    /**
+     * Sends the file straight to WhatsApp (or WhatsApp Business). With a phone number the
+     * customer's chat opens directly; without one WhatsApp asks who to send it to.
+     * Rejects with WHATSAPP_NOT_INSTALLED so the web layer can fall back to the share sheet.
+     */
+    @PluginMethod
+    public void shareToWhatsApp(PluginCall call) {
+        String pkg = installedWhatsApp();
+        if (pkg == null) {
+            call.reject("WhatsApp is not installed", "WHATSAPP_NOT_INSTALLED");
+            return;
+        }
+        File file = writeToCache(call);
+        if (file == null) {
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setPackage(pkg);
+        send.setType(call.getString("mimeType", "application/pdf"));
+        send.putExtra(Intent.EXTRA_STREAM, uriFor(file));
+        String text = call.getString("text", "");
+        if (text != null && !text.isEmpty()) {
+            send.putExtra(Intent.EXTRA_TEXT, text);
+        }
+        String phone = whatsAppNumber(call.getString("phone", ""));
+        if (phone != null) {
+            send.putExtra("jid", phone + "@s.whatsapp.net");
+        }
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            getActivity().startActivity(send);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("WhatsApp is not installed", "WHATSAPP_NOT_INSTALLED");
+        }
+    }
+
+    private String installedWhatsApp() {
+        for (String pkg : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) {
+            try {
+                getContext().getPackageManager().getPackageInfo(pkg, 0);
+                return pkg;
+            } catch (Exception ignored) {
+                // not installed
+            }
+        }
+        return null;
+    }
+
+    /** Indian 10-digit mobiles get the 91 country code; returns null when unusable. */
+    private static String whatsAppNumber(String raw) {
+        String digits = raw == null ? "" : raw.replaceAll("\\D", "");
+        if (digits.length() == 11 && digits.startsWith("0")) {
+            digits = digits.substring(1);
+        }
+        if (digits.length() == 10) {
+            digits = "91" + digits;
+        }
+        return digits.length() >= 11 && digits.length() <= 15 ? digits : null;
+    }
+
     @PluginMethod
     public void open(PluginCall call) {
         File file = writeToCache(call);

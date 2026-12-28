@@ -1,16 +1,27 @@
-<div class="flex items-end gap-1.5 border-b" [style.height.px]="height()" style="border-color: var(--mat-sys-outline-variant)">
-  @for (bar of bars(); track bar.label) {
-    <div class="group relative flex flex-1 flex-col items-center justify-end" [title]="bar.label + ': ' + bar.formatted">
-      <div
-        class="w-full rounded-t transition-opacity group-hover:opacity-80"
-        style="background-color: var(--mat-sys-primary)"
-        [style.height.%]="bar.heightPercent"
-      ></div>
-    </div>
-  }
+<div
+  class="chart-shell"
+  role="img"
+  [attr.aria-label]="'Collected revenue for ' + data().length + ' months. Hover or focus a bar for its value.'"
+>
+  <div class="chart-y-axis" aria-hidden="true">
+    <span>{{ axisFormatter()(maxValue()) }}</span>
+    <span>{{ axisFormatter()(middleValue()) }}</span>
+    <span>{{ axisFormatter()(0) }}</span>
+  </div>
+  <div class="chart-plot" [style.height.px]="height()">
+    <div class="chart-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
+    @for (bar of bars(); track bar.label) {
+      <div class="chart-column" [title]="bar.label + ': ' + bar.formatted" [attr.aria-label]="bar.label + ': ' + bar.formatted">
+        <div class="chart-bar-track">
+          <div class="chart-bar" [style.height.%]="bar.heightPercent"></div>
+        </div>
+      </div>
+    }
+  </div>
 </div>
-<div class="mt-1 flex gap-1.5">
+<div class="chart-x-axis" aria-hidden="true">
+  <span class="chart-axis-spacer"></span>
   @for (bar of bars(); track bar.label) {
-    <div class="flex-1 truncate text-center text-[10px] opacity-60">{{ bar.label }}</div>
+    <span class="chart-x-label">{{ bar.label }}</span>
   }
 </div>

@@ -72,6 +72,25 @@ export class AuthService {
     );
   }
 
+  /** Refreshes the authenticated profile fields that login responses omit, such as the user's name. */
+  refreshCurrentUserProfile(): Observable<UserProfileResponseDto> {
+    return this.api.get<UserProfileResponseDto>('/auth/me').pipe(
+      tap((dto) => {
+        const profile = toCurrentUserFromProfile(dto);
+        this.currentUserSignal.update((current) =>
+          current
+            ? {
+                ...profile,
+                isFirstLogin: current.isFirstLogin,
+                isTrial: current.isTrial,
+                requiresOnboarding: current.requiresOnboarding,
+              }
+            : profile,
+        );
+      }),
+    );
+  }
+
   login(request: LoginRequest): Observable<AuthResponseDto> {
     this.tenantSlug = request.tenantSlug;
     return this.api.post<AuthResponseDto>('/auth/login', request).pipe(

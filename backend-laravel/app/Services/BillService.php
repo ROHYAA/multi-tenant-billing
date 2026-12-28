@@ -230,6 +230,7 @@ class BillService
             'customerId' => $bill->customer_id,
             'customerName' => $customer?->name,
             'customerEmail' => $customer?->email,
+            'customerPhone' => $customer?->phone,
             'status' => $bill->status,
             'subtotal' => Money::num($bill->subtotal),
             'taxAmount' => Money::num($bill->tax_amount),

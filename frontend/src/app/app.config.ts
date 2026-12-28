@@ -10,6 +10,8 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
+import { MAT_DIALOG_DEFAULT_OPTIONS, MatDialogConfig } from '@angular/material/dialog';
+import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 import { firstValueFrom, catchError, of, switchMap, timeout } from 'rxjs';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { environment } from '../environments/environment';
@@ -27,6 +29,14 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideAnimationsAsync(),
+
+    // Messages at the top: in the Android app the AdMob banner covers the bottom of the screen.
+    { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { verticalPosition: 'top', horizontalPosition: 'center', duration: 4000 } },
+    // Keep dialogs within phone width and the visible viewport when the keyboard is open.
+    {
+      provide: MAT_DIALOG_DEFAULT_OPTIONS,
+      useValue: { ...new MatDialogConfig(), maxWidth: '95vw', maxHeight: 'calc(100dvh - 24px)' },
+    },
 
     // Order matters: first = outermost. loadingInterceptor tracks the whole
     // visible request lifecycle (including a retry); apiResponseInterceptor

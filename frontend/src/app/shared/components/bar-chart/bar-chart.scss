@@ -1,3 +1,115 @@
 :host {
   display: block;
+  min-width: 0;
+}
+
+.chart-shell,
+.chart-x-axis {
+  display: grid;
+  grid-template-columns: minmax(3.25rem, 4rem) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.chart-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 1px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chart-plot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: clamp(0.2rem, 1.1vw, 0.65rem);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.chart-gridlines {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.chart-gridlines i {
+  display: block;
+  border-top: 1px dashed var(--mat-sys-outline-variant);
+  opacity: 0.7;
+}
+
+.chart-column {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chart-bar-track {
+  display: flex;
+  width: min(100%, 2rem);
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chart-bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--mat-sys-primary);
+  transition: filter 140ms ease, opacity 140ms ease;
+}
+
+.chart-column:hover .chart-bar,
+.chart-column:focus-visible .chart-bar {
+  filter: brightness(0.9);
+}
+
+.chart-x-axis {
+  margin-top: 0.4rem;
+}
+
+.chart-axis-spacer {
+  display: block;
+}
+
+.chart-x-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.625rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .chart-shell,
+  .chart-x-axis {
+    grid-template-columns: 2.65rem minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+
+  .chart-y-axis,
+  .chart-x-label {
+    font-size: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-bar {
+    transition: none;
+  }
 }
