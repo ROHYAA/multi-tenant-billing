@@ -1,0 +1,185 @@
+<app-page-header
+  title="AI Stock Entry"
+  [breadcrumbs]="[{ label: 'Products', link: '/products' }, { label: 'AI Stock Entry' }]"
+>
+  @if (photos().length || showForm()) {
+    <button mat-stroked-button type="button" (click)="startOver()">Start over</button>
+  }
+</app-page-header>
+
+<section class="mb-4 flex flex-col gap-3">
+  <p class="text-sm opacity-80">Add up to {{ maxPhotos }} photos of one product's box or labels.</p>
+
+  <div class="flex flex-wrap gap-2">
+    <input #camera type="file" accept="image/*" capture="environment" hidden (change)="addPhotos(camera)" />
+    <input #gallery type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="addPhotos(gallery)" />
+    <button mat-stroked-button type="button" (click)="camera.click()" [disabled]="photos().length >= maxPhotos">
+      <mat-icon>photo_camera</mat-icon> Take photo
+    </button>
+    <button mat-stroked-button type="button" (click)="gallery.click()" [disabled]="photos().length >= maxPhotos">
+      <mat-icon>photo_library</mat-icon> Choose files
+    </button>
+  </div>
+
+  @if (photoError(); as message) {
+    <p class="text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+  }
+
+  @if (photos().length) {
+    <ul class="flex flex-wrap gap-3">
+      @for (photo of photos(); track photo.url; let i = $index) {
+        <li class="relative">
+          <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" class="h-28 w-28 rounded-lg object-cover" />
+          <button
+            mat-mini-fab
+            type="button"
+            class="!absolute -right-2 -top-2"
+            [attr.aria-label]="'Remove photo ' + (i + 1)"
+            (click)="removePhoto(photo)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="flex flex-wrap gap-2">
+    <button mat-flat-button color="primary" type="button" (click)="analyze()" [disabled]="!photos().length || analyzing()">
+      <mat-icon>auto_awesome</mat-icon> {{ analyzing() ? 'Analyzing…' : 'Analyze photos' }}
+    </button>
+    @if (!showForm()) {
+      <button mat-button type="button" (click)="enterManually()">Enter manually</button>
+    }
+  </div>
+  @if (analyzing()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <div class="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--mat-sys-error)] p-3" role="alert">
+      <span class="text-sm">{{ message }}</span>
+      <button mat-stroked-button type="button" (click)="analyze()" [disabled]="!photos().length">Retry</button>
+    </div>
+  }
+</section>
+
+@if (showForm()) {
+  <form [formGroup]="form" class="flex max-w-3xl flex-col gap-2">
+    @if (warnings().length) {
+      <ul class="rounded-lg border border-[var(--mat-sys-outline-variant)] p-3 text-sm">
+        @for (warning of warnings(); track $index) {
+          <li>{{ warning }}</li>
+        }
+      </ul>
+    }
+
+    <h3 class="font-medium">Product details</h3>
+    <mat-form-field appearance="outline">
+      <mat-label>Name on bills</mat-label>
+      <input matInput formControlName="name" />
+    </mat-form-field>
+    <div class="grid gap-2 sm:grid-cols-2">
+      @for (field of detailFields; track field.key) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ field.label }}</mat-label>
+          <input matInput [formControlName]="field.key" />
+          @if (needsCheck(field.key)) {
+            <mat-hint class="!text-[var(--mat-sys-error)]">Check this against the box</mat-hint>
+          }
+        </mat-form-field>
+      }
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="2"></textarea>
+    </mat-form-field>
+
+    <h3 class="font-medium">Price, tax and purchase</h3>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Selling price</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="sellingPrice" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Purchase cost per unit</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="purchaseUnitCost" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Tax %</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="taxPercentage" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>HSN/SAC code</mat-label>
+        <input matInput formControlName="hsnSacCode" maxlength="20" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Supplier</mat-label>
+        <input matInput formControlName="supplierName" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Supplier invoice number</mat-label>
+        <input matInput formControlName="supplierInvoiceNumber" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Purchase date</mat-label>
+        <input matInput type="date" formControlName="purchaseDate" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Stock tracking</mat-label>
+        <mat-select formControlName="trackingMode">
+          <mat-option value="QUANTITY">By quantity</mat-option>
+          <mat-option value="SERIALIZED">Each unit (IMEI / serial)</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (form.controls.trackingMode.value === 'QUANTITY') {
+      <div class="grid gap-2 sm:grid-cols-2">
+        <mat-form-field appearance="outline">
+          <mat-label>Quantity</mat-label>
+          <input matInput type="number" min="1" formControlName="quantity" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Unit of measure</mat-label>
+          <input matInput formControlName="unitOfMeasure" />
+        </mat-form-field>
+      </div>
+    } @else {
+      <h3 class="font-medium">Units received: {{ form.controls.units.length }}</h3>
+      @if (unitNeedsCheck()) {
+        <p class="text-sm text-[var(--mat-sys-error)]">Check every digit of the numbers below against the box.</p>
+      }
+      <div formArrayName="units" class="flex flex-col gap-2">
+        @for (unit of form.controls.units.controls; track unit; let i = $index) {
+          <div [formGroupName]="i" class="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <mat-form-field appearance="outline" class="flex-1">
+              <mat-label>IMEI 1</mat-label>
+              <input matInput formControlName="imei1" inputmode="numeric" maxlength="20" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="flex-1">
+              <mat-label>IMEI 2</mat-label>
+              <input matInput formControlName="imei2" inputmode="numeric" maxlength="20" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="flex-1">
+              <mat-label>Serial number</mat-label>
+              <input matInput formControlName="serialNumber" maxlength="100" />
+            </mat-form-field>
+            @if (form.controls.units.length > 1) {
+              <button mat-icon-button type="button" [attr.aria-label]="'Remove unit ' + (i + 1)" (click)="removeUnit(i)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <button mat-stroked-button type="button" class="self-start" (click)="addUnit()">
+        <mat-icon>add</mat-icon> Add another unit
+      </button>
+    }
+
+    <div class="mt-3 flex flex-col items-start gap-1">
+      <button mat-flat-button color="primary" type="button" disabled>Save to stock</button>
+      <p class="text-sm opacity-70">Saving is not available yet. Nothing on this page is stored.</p>
+    </div>
+  </form>
+}

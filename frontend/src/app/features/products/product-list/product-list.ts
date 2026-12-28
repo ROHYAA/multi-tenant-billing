@@ -9,7 +9,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { ApiError, PageResponse } from '../../../core/models/api-response.model';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { DataTable, DataTableColumn } from '../../../shared/components/data-table/data-table';
@@ -29,6 +31,7 @@ import { ProductFormDialog } from '../product-form-dialog/product-form-dialog';
     MatMenuModule,
     DataTable,
     PageHeader,
+    RouterLink,
   ],
   templateUrl: './product-list.html',
 })
@@ -38,6 +41,8 @@ export class ProductList {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly aiStockEntry = environment.aiStockEntry;
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
 

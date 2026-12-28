@@ -9,4 +9,6 @@ export const environment = {
   nativeClient: true,
   adsenseClient: '',
   adsenseSlot: '',
+  /** AI stock entry needs the Laravel API; the Java API has no such endpoint. */
+  aiStockEntry: true,
 };

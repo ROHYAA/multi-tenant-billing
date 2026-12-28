@@ -1,4 +1,10 @@
 <app-page-header title="Products" [breadcrumbs]="[{ label: 'Dashboard', link: '/dashboard' }, { label: 'Products' }]">
+  @if (aiStockEntry) {
+    <a mat-stroked-button routerLink="/products/ai-entry">
+      <mat-icon>auto_awesome</mat-icon>
+      AI Stock Entry
+    </a>
+  }
   <button mat-flat-button color="primary" (click)="openCreateDialog()">
     <mat-icon>add_box</mat-icon>
     Add Product

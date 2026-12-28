@@ -1,5 +1,7 @@
 # API Inventory — ShopLedger (`/api/v1`)
 
+> Sections A–E describe the original Spring Boot API (Phase 0 audit). The Laravel API (`backend-laravel/`) keeps that contract, and **section F** lists what Laravel has added since. Changelog at the bottom.
+
 All controllers use `api.version=v1`. JSON success envelope:
 
 ```json
@@ -256,3 +258,83 @@ Must keep unless a breaking-change log is approved:
 10. Multipart attachment `purpose` query param
 
 Document every deviation in a Phase 2 `BREAKING_API_CHANGES.md` (not created in Phase 0).
+
+---
+
+## F. Laravel additions (current API, not in the Java app)
+
+All routes below need a tenant JWT (cookie or `Authorization: Bearer`) and are scoped to the caller's shop (`shop_id` from the token, never from the request). Writes are blocked while the shop is not ACTIVE.
+
+### Used phones — `UsedPhoneController` `/used-phones` (permission `PRODUCT_MANAGE`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/used-phones/imei-check?imei=` | History for one IMEI: `{ imei, validImei, inStock, purchases[], sales[] }`. Used by the Buy form as you type. |
+| POST | `/used-phones/photos?purpose=` | Multipart `file` (PNG/JPEG ≤ 2 MB). `purpose`: `ID_PROOF` · `SELLER_PHOTO` · `PHONE_PHOTO` · `SELLER_SIGNATURE`. Returns `{ id, url, … }`. Separate from `/attachments` so staff (not only admins) can capture ID proof. |
+| GET | `/used-phones` | Paged list (`page`, `size`). Filters: `status=IN_STOCK|SOLD`, `search` (voucher, seller, mobile, brand, model, IMEI). Newest first. |
+| POST | `/used-phones` | Buy-in. Creates voucher `PUR-0001…`, a product in stock, and the purchase record. Body below. |
+| GET | `/used-phones/{id}` | One purchase, including photo URLs, `soldInvoiceNumber`, `buyerName`, `buyerMobile`. |
+| GET | `/used-phones/{id}/voucher` | A4 purchase-voucher PDF (attachment, `PUR-xxxx.pdf`, `Content-Length` set). |
+| GET | `/used-phones/{id}/voucher/preview` | Same PDF, `inline`. |
+
+**POST body.** Required: `sellerName`, `sellerMobile` (10-digit Indian; `+91`/`0` prefixes accepted), `sellerIdType` (`AADHAAR|PAN|DRIVING_LICENCE|VOTER_ID|PASSPORT|OTHER`), `sellerIdNumber`, `idProofAttachmentId`, `brand`, `model`, `imei1`, `declarationAccepted: true`, `purchasePrice`.
+Optional: `sellerAddress`, `sellerPhotoAttachmentId`, `phonePhotoAttachmentId`, `sellerSignatureAttachmentId`, `color`, `storage`, `imei2`, `serialNumber`, `conditionGrade` (`LIKE_NEW|GOOD|FAIR|POOR`), `batteryHealth` (1–100), `accessories[]`, `hasOriginalBill`, `ceirChecked`, `sellingPrice` (defaults to the purchase price), `taxPercentage` (0–28), `paymentMethod` (`CASH|UPI|BANK_TRANSFER|CARD`), `notes`.
+
+**Rules (all return HTTP 400 with a message):**
+- IMEI must be 15 digits with a valid Luhn check digit. IMEI 2 must differ from IMEI 1.
+- ID number is validated per type. **Aadhaar is stored masked** (`XXXX XXXX 1234`).
+- An IMEI that is already in stock (in the register or as an active product) cannot be bought again. A phone that was **sold** can be bought back, and gets a new voucher.
+- Purchase records have no delete endpoint. Photos linked to a purchase cannot be deleted via `/attachments/{id}` (400).
+
+### Bills — changes on `/business-invoices`
+
+- `items[].imei` accepted on create. The response includes `items[].imei` and **`customerPhone`** (added 2026-10-25 for "Send on WhatsApp").
+- **Used-phone lines** are matched by `productId`, or by `imei` when the price was edited and the line is sent as free text:
+  - **On create and finalize:** the customer must be a named customer with a mobile number (not walk-in), the quantity must be 1, and the phone must not already be sold. Otherwise 400.
+  - **On finalize:** the purchase becomes `SOLD`, gets `soldBillId` and the buyer, and its product is deactivated.
+  - **On void:** the phone returns to stock and its product is reactivated.
+- **PDF (`/download`, `/preview`):**
+  - Redesigned tax invoice with real font metrics and a drawn ₹ symbol. A4 bills continue onto further pages, repeating the header row.
+  - 58/80 mm thermal receipts are trimmed to their content.
+  - `Content-Length` is always sent. Identical images are embedded once (Android's print spooler garbled duplicates).
+
+### Products — changes on `/products`
+
+- `imei` field (14–16 digits) on create, update and response. The response also includes `usedPhonePurchaseId` (null for normal products).
+- IMEI uniqueness is checked against **active** products only, so a sold (inactive) phone can be bought in again.
+- `POST /products/{id}/reactivate` returns 400 for a used phone that is already sold.
+
+### Other Laravel endpoints
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/business-types` | Public catalog `{ code, label, legacy }` (Phase 4). |
+| GET/POST/PUT/DELETE | `/users`, `/users/{id}`, `/users/{id}/role`, `/users/{id}/status`, `/users/me` | Employee management. Only `EMPLOYEE` users can be created. |
+| POST | `/attachments?purpose=` | Purposes now also accept the four used-phone photo purposes. |
+
+### Client notes (Android app)
+
+- The Capacitor app sends `X-ShopLedger-Client: capacitor` and uses Bearer tokens (see `PHASE_7_CAPACITOR.md`).
+- The app verifies that every PDF download is complete (`%PDF` header and `%%EOF` trailer) and retries twice.
+
+---
+
+### AI stock entry — `AiStockController` `/ai-stock` (permission `PRODUCT_MANAGE`)
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/ai-stock/analyze` | `multipart/form-data`, `images[]`: 1–4 JPEG/PNG/WEBP, 3 MB each. Returns a draft; creates no product or stock. |
+
+`data`: `analysisId`, `product` (`brand`, `model`, `modelNumber`, `category`, `manufacturer`, `ram`, `storage`, `colour`, `variantLabel`, `barcode`, `imei1`, `imei2`, `description`, `serialNumbers[]`), `confidence` (field → 0–1), `fieldsRequiringVerification[]`, `warnings[]`. Missing values are null.
+
+Errors: `400` `VAL_6001` bad upload; `403` permission or write-blocked shop; `429` `AI_4290` per-minute, `AI_4291` daily limit; `503` `AI_5031` not configured or provider failure.
+
+## Changelog
+
+| Date | Change |
+|---|---|
+| 2026-10-29 | Added section F (Laravel additions). |
+| 2026-10-25 | Bill responses include `customerPhone` (for "Send on WhatsApp"). |
+| 2026-10-21 | Used-phone buy/sell API (`/used-phones/*`), used-phone rules on bill create/finalize/void, product `usedPhonePurchaseId`, attachment delete guard, voucher PDF, redesigned invoice PDF, `Content-Length` on PDFs. |
+| 2026-10-14 | Phase 0 audit of the Java API (sections A–E). |
+| 2026-12-28 | `POST /ai-stock/analyze` (AI stock entry, Phase 3). Laravel only. |

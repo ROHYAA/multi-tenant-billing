@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminAuditLogController;
+use App\Http\Controllers\Api\V1\AiStockController;
 use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AdminAuthController;
 use App\Http\Controllers\Api\V1\AdminTenantController;
@@ -119,6 +120,8 @@ Route::middleware('auth.jwt')->group(function () {
         Route::get('/used-phones/{id}/voucher', [UsedPhoneController::class, 'voucher'])->whereNumber('id');
         Route::get('/used-phones/{id}/voucher/preview', [UsedPhoneController::class, 'voucherPreview'])->whereNumber('id');
     });
+
+    Route::post('/ai-stock/analyze', [AiStockController::class, 'analyze'])->middleware('permission:PRODUCT_MANAGE');
 
     Route::middleware('permission:BILLING_MANAGE')->group(function () {
         Route::post('/business-invoices', [BillController::class, 'store']);

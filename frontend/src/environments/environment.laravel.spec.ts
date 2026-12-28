@@ -5,7 +5,7 @@ import { environment as capacitorProdEnv } from './environment.capacitor.prod';
 
 describe('API environments', () => {
   it('keeps the default build on the Java API', () => {
-    expect(javaEnv.apiBaseUrl).toBe('http://localhost:8080/api/v1');
+    expect(javaEnv.apiBaseUrl).toBe('http://localhost:8082/api/v1');
     expect(javaEnv.nativeClient).toBeFalse();
   });
 

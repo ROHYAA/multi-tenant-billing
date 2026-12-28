@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { environment } from '../environments/environment';
 import { Shell } from './core/layout/shell/shell';
 import { authGuard } from './core/auth/auth-guard';
 import { adminGuard } from './core/auth/admin-guard';
@@ -67,6 +68,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/products/product-list/product-list').then((m) => m.ProductList),
         canActivate: [permissionGuard],
         data: { title: 'Products', icon: 'inventory_2', permission: 'PRODUCT_MANAGE' },
+      },
+      {
+        path: 'products/ai-entry',
+        loadComponent: () => import('./features/products/ai-stock-entry/ai-stock-entry').then((m) => m.AiStockEntry),
+        canMatch: [() => environment.aiStockEntry],
+        canActivate: [permissionGuard],
+        data: { title: 'AI Stock Entry', icon: 'auto_awesome', permission: 'PRODUCT_MANAGE' },
       },
       {
         path: 'used-phones',
