@@ -33,7 +33,8 @@ describe('AiStockEntry', () => {
   let service: jasmine.SpyObj<AiStockService>;
 
   async function setup() {
-    service = jasmine.createSpyObj<AiStockService>('AiStockService', ['analyze']);
+    service = jasmine.createSpyObj<AiStockService>('AiStockService', ['analyze', 'receive', 'stockableProducts']);
+    service.stockableProducts.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [AiStockEntry],
       providers: [provideRouter([]), provideNoopAnimations(), { provide: AiStockService, useValue: service }],
@@ -48,7 +49,7 @@ describe('AiStockEntry', () => {
     return { fixture, component };
   }
 
-  it('fills the draft, flags unsure fields and keeps saving disabled', async () => {
+  it('fills the draft and flags unsure fields', async () => {
     const { fixture, component } = await setup();
     service.analyze.and.returnValue(of(draft));
     component.analyze();
@@ -61,10 +62,6 @@ describe('AiStockEntry', () => {
     expect(value.sellingPrice).toBeNull();
     expect(component.needsCheck('model')).toBeTrue();
     expect(component.needsCheck('brand')).toBeFalse();
-    const save = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Save to stock'),
-    );
-    expect(save?.disabled).toBeTrue();
   });
 
   it('does not overwrite edited fields on a second analysis', async () => {
@@ -86,5 +83,25 @@ describe('AiStockEntry', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Daily AI limit reached');
     expect(component.analyzing()).toBeFalse();
+  });
+
+  it('saves only when complete, and retries with the same key', async () => {
+    const { component } = await setup();
+    service.analyze.and.returnValue(of(draft));
+    service.receive.and.returnValue(throwError(() => ({ message: 'offline' })));
+    component.analyze();
+    component.save();
+    expect(service.receive).not.toHaveBeenCalled();
+
+    component.form.patchValue({ sellingPrice: 100, purchaseUnitCost: 60 });
+    component.save();
+    component.save();
+
+    const [first, second] = service.receive.calls.allArgs().map(([request]) => request);
+    expect(first.idempotencyKey).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(second.idempotencyKey).toBe(first.idempotencyKey);
+    expect(first.analysisIds).toEqual(['a1']);
+    expect(first.items[0].quantity).toBe(1);
+    expect(first.items[0].units[0].imei1).toBe('356938035643809');
   });
 });

@@ -21,6 +21,7 @@ class BillService
         private ProductService $products,
         private NumberSeriesService $numbers,
         private UsedPhoneService $usedPhones,
+        private InventoryService $inventory,
     ) {}
 
     public function create(array $data): array
@@ -90,13 +91,15 @@ class BillService
     public function finalize(int $id): array
     {
         return DB::transaction(function () use ($id) {
-            $bill = $this->find($id);
+            $this->inventory->lockShop();
+            $bill = $this->entityForUpdate($id);
             $this->assertDraft($bill);
             if (BillItem::query()->where('bill_id', $id)->count() === 0) {
                 throw ApiException::invalid('Cannot finalize an invoice with no line items');
             }
             $customer = $this->customers->entity((int) $bill->customer_id);
             $this->usedPhones->markSold($bill, $customer);
+            $this->inventory->consumeForBill($bill);
             $bill->status = 'OPEN';
             $bill->due_date = now()->addDays(30);
             $bill->save();
@@ -129,7 +132,8 @@ class BillService
     public function voidInvoice(int $id): array
     {
         return DB::transaction(function () use ($id) {
-            $bill = $this->find($id);
+            $this->inventory->lockShop();
+            $bill = $this->entityForUpdate($id);
             if ($bill->status === 'PAID') {
                 throw ApiException::invalid('Cannot void a PAID invoice. Record a refund in Payments instead.');
             }
@@ -142,6 +146,7 @@ class BillService
             $bill->status = 'VOID';
             $bill->save();
             $this->usedPhones->releaseForBill($bill);
+            $this->inventory->restoreForBill($bill);
 
             return $this->toResponse($bill->fresh(), $this->customers->entity((int) $bill->customer_id));
         });
@@ -245,6 +250,7 @@ class BillService
                 'productId' => $item->product_id,
                 'description' => $item->description,
                 'imei' => $item->imei,
+                'inventoryUnitId' => $item->inventory_unit_id,
                 'quantity' => Money::num($item->quantity),
                 'unitPrice' => Money::num($item->unit_price),
                 'taxPercentage' => Money::num($item->tax_percentage),
@@ -274,6 +280,19 @@ class BillService
             $description = $product->name;
             $imei = $imei ?: $product->imei;
         }
+        // A line with its own price still belongs to a stocked product, so it must reduce stock.
+        if (! $productId && ! empty($req['stockProductId'])) {
+            $productId = $this->products->entity((int) $req['stockProductId'])->id;
+        }
+        $unit = $productId
+            ? $this->inventory->unitForLine((int) $productId, isset($req['inventoryUnitId']) ? (int) $req['inventoryUnitId'] : null, $imei, $req['quantity'])
+            : null;
+        if ($unit) {
+            $imei = $unit->imei1;
+            if (! $imei && $description !== null) {
+                $description = mb_substr($description.' (S/N '.$unit->serial_number.')', 0, 500);
+            }
+        }
         if ($description === null || $description === '' || $unitPrice === null) {
             throw ApiException::invalid('description and unitPrice are required when productId is not set');
         }
@@ -286,6 +305,7 @@ class BillService
             'product_id' => $productId,
             'description' => $description,
             'imei' => $imei,
+            'inventory_unit_id' => $unit?->id,
             'quantity' => $req['quantity'],
             'unit_price' => Money::round($unitPrice),
             'tax_percentage' => Money::round($taxPercentage),

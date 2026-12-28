@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\UsedPhoneController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ShopSelfController;
 use App\Http\Controllers\Api\V1\ShopSettingsController;
+use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\TenantRoleController;
 use App\Http\Controllers\Api\V1\TenantUserController;
 use Illuminate\Support\Facades\Route;
@@ -122,6 +123,13 @@ Route::middleware('auth.jwt')->group(function () {
     });
 
     Route::post('/ai-stock/analyze', [AiStockController::class, 'analyze'])->middleware('permission:PRODUCT_MANAGE');
+    Route::middleware('permission:PRODUCT_MANAGE')->group(function () {
+        Route::post('/stock-receipts', [StockController::class, 'store']);
+        Route::get('/stock-receipts/{id}', [StockController::class, 'show']);
+        Route::post('/stock-receipts/{id}/void', [StockController::class, 'void']);
+        Route::get('/products/{id}/stock-movements', [StockController::class, 'movements']);
+    });
+    Route::get('/products/{id}/units', [StockController::class, 'units'])->middleware('permission:BILLING_MANAGE');
 
     Route::middleware('permission:BILLING_MANAGE')->group(function () {
         Route::post('/business-invoices', [BillController::class, 'store']);

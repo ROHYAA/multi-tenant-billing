@@ -49,14 +49,14 @@ class ProductService
         $page = max(0, (int) $request->query('page', 0));
         $size = max(1, min(100, (int) $request->query('size', 20)));
         $total = (clone $query)->count();
-        $rows = $query->skip($page * $size)->take($size)->get();
+        $rows = $query->with('variant.balance')->skip($page * $size)->take($size)->get();
 
         return ApiResponse::page($rows->map(fn (Product $p) => $this->toResponse($p))->values()->all(), $page, $size, $total);
     }
 
     public function listActive(): array
     {
-        return Product::query()->where('is_active', true)->orderBy('name')->get()
+        return Product::query()->with('variant.balance')->where('is_active', true)->orderBy('name')->get()
             ->map(fn (Product $p) => $this->toResponse($p))->values()->all();
     }
 
@@ -129,6 +129,10 @@ class ProductService
             'unit' => $product->unit,
             'usedPhonePurchaseId' => $product->used_phone_purchase_id ? (int) $product->used_phone_purchase_id : null,
             'isActive' => (bool) $product->is_active,
+            'inventory' => $product->variant ? [
+                'trackingMode' => $product->variant->tracking_mode,
+                'onHand' => (float) ($product->variant->balance?->quantity_on_hand ?? 0),
+            ] : null,
             'createdAt' => optional($product->created_at)?->toISOString(),
             'updatedAt' => optional($product->updated_at)?->toISOString(),
         ];
@@ -149,6 +153,12 @@ class ProductService
 
     private function assertUnique(string $name, ?string $imei, ?int $ignoreId = null): void
     {
+        if ($imei && app(InventoryService::class)->imeiInStock($imei)) {
+            throw ApiException::alreadyExists('IMEI', $imei);
+        }
+        if ($imei && $ignoreId && app(InventoryService::class)->variantFor($ignoreId)) {
+            throw ApiException::invalid('This product has stock tracking. IMEIs belong to its units, not to the product.');
+        }
         if ($imei) {
             // A sold (inactive) phone may be bought back later, so only live stock must be unique.
             $q = Product::query()->where('imei', $imei)->where('is_active', true);

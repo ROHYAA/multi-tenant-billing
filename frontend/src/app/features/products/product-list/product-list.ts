@@ -58,6 +58,9 @@ export class ProductList {
     { key: 'name', header: 'Name', sortable: true, mobilePriority: 1, cell: (p) => p.name },
     { key: 'imei', header: 'IMEI', mobilePriority: 4, cell: (p) => p.imei || '—' },
     { key: 'unit', header: 'Unit', cell: (p) => p.unit || '—' },
+    ...(environment.aiStockEntry
+      ? [{ key: 'stock', header: 'Stock', align: 'right' as const, cell: (p: Product) => (p.inventory ? `${p.inventory.onHand}` : '—') }]
+      : []),
     { key: 'price', header: 'Price', mobilePriority: 2, align: 'right', cell: (p) => this.formatCurrency(p.price) },
     { key: 'taxPercentage', header: 'Tax %', align: 'right', cell: (p) => `${p.taxPercentage}%` },
     {

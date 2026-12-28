@@ -18,7 +18,7 @@ import { Customer } from '../../customers/customer.model';
 import { CustomerService } from '../../customers/customer.service';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { BillDraftStore } from '../bill-draft.store';
-import { CreateBillRequest, PaymentMethod, Product } from '../bill.model';
+import { CreateBillRequest, PaymentMethod, Product, StockUnit } from '../bill.model';
 import { BillService } from '../bill.service';
 import { printPdf, sendOnWhatsApp, shareFile } from '../../../shared/utils/file-output';
 import { AuthService } from '../../../core/auth/auth';
@@ -84,6 +84,14 @@ export class BillCreate {
   });
 
   protected readonly stagingProduct = signal<Product | null>(null);
+  private readonly stagingUnits = signal<StockUnit[]>([]);
+  protected readonly stagingUnitId = signal<number | null>(null);
+  protected readonly stagingSerialized = computed(() => this.stagingProduct()?.inventory?.trackingMode === 'SERIALIZED');
+  /** In-stock units not already on this bill. */
+  protected readonly availableUnits = computed(() => {
+    const used = new Set(this.store.items().map((line) => line.inventoryUnitId));
+    return this.stagingUnits().filter((unit) => !used.has(unit.id));
+  });
   protected readonly stagingDescription = signal('');
   protected readonly stagingQty = signal(1);
   protected readonly stagingRate = signal(0);
@@ -102,13 +110,7 @@ export class BillCreate {
     // Default to the Walk-in Customer so a cash sale needs zero customer interaction.
     this.customerService.getWalkIn().subscribe((customer) => this.store.setCustomer(customer));
 
-    this.billService.listActiveProducts().subscribe({
-      next: (products) => {
-        this.allProducts.set(products);
-        this.loadingCatalog.set(false);
-      },
-      error: () => this.loadingCatalog.set(false),
-    });
+    this.loadCatalog();
 
     this.customerSearch.valueChanges
       .pipe(
@@ -124,6 +126,16 @@ export class BillCreate {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((page) => this.customerResults.set('content' in page ? page.content : page));
+  }
+
+  private loadCatalog(): void {
+    this.billService.listActiveProducts().subscribe({
+      next: (products) => {
+        this.allProducts.set(products);
+        this.loadingCatalog.set(false);
+      },
+      error: () => this.loadingCatalog.set(false),
+    });
   }
 
   // ── Customer ──────────────────────────────────────────────────────────────
@@ -159,6 +171,24 @@ export class BillCreate {
     this.stagingSgstPercentage.set(round2(product.taxPercentage / 2));
     this.stagingQty.set(1);
     this.productSearch.setValue(product.name);
+    this.clearUnits();
+    if (product.inventory?.trackingMode === 'SERIALIZED') {
+      this.billService.listStockUnits(product.id).subscribe({
+        next: (units) => {
+          if (this.stagingProduct()?.id === product.id) this.stagingUnits.set(units);
+        },
+        error: (err: ApiError) => this.snackBar.open(err.message, 'Dismiss', { duration: 6000 }),
+      });
+    }
+  }
+
+  protected unitLabel(unit: StockUnit): string {
+    return unit.imei1 ? `IMEI ${unit.imei1}` : `S/N ${unit.serialNumber}`;
+  }
+
+  private clearUnits(): void {
+    this.stagingUnits.set([]);
+    this.stagingUnitId.set(null);
   }
 
   onProductSearchInput(): void {
@@ -166,6 +196,7 @@ export class BillCreate {
     const text = this.productSearch.value;
     if (this.stagingProduct()?.name !== text) {
       this.stagingProduct.set(null);
+      this.clearUnits();
     }
     this.stagingDescription.set(text);
   }
@@ -180,11 +211,19 @@ export class BillCreate {
     }
 
     const product = this.stagingProduct();
+    const unit = this.availableUnits().find((u) => u.id === this.stagingUnitId());
+    if (this.stagingSerialized() && !unit) {
+      this.snackBar.open('Select which unit (IMEI or serial number) you are selling.', 'Dismiss', { duration: 4000 });
+      return;
+    }
     this.store.addItem({
       productId: product?.id ?? null,
       description,
-      imei: product?.imei ?? null,
-      quantity: qty,
+      imei: unit ? unit.imei1 : (product?.imei ?? null),
+      stockProductId: product?.inventory ? product.id : null,
+      inventoryUnitId: unit?.id ?? null,
+      unitLabel: unit ? this.unitLabel(unit) : null,
+      quantity: unit ? 1 : qty,
       unitPrice: rate,
       cgstPercentage: this.stagingCgstPercentage(),
       sgstPercentage: this.stagingSgstPercentage(),
@@ -197,6 +236,7 @@ export class BillCreate {
     this.stagingCgstPercentage.set(0);
     this.stagingSgstPercentage.set(0);
     this.productSearch.setValue('');
+    this.clearUnits();
   }
 
   updateItemQty(localId: string, value: string): void {
@@ -266,6 +306,20 @@ export class BillCreate {
       }
     }
 
+    // Catch a shortage here: the server would reject it only after saving a draft bill.
+    const short = products.find(
+      (p) =>
+        p.inventory &&
+        this.store
+          .items()
+          .filter((line) => line.productId === p.id)
+          .reduce((sum, line) => sum + line.quantity, 0) > p.inventory.onHand,
+    );
+    if (short) {
+      this.snackBar.open(`Only ${short.inventory!.onHand} of "${short.name}" in stock.`, 'Dismiss', { duration: 6000 });
+      return;
+    }
+
     const request: CreateBillRequest = {
       customerId: customer.id,
       discountAmount: this.store.discountAmount(),
@@ -276,12 +330,15 @@ export class BillCreate {
         const matchesCatalog =
           catalogProduct && catalogProduct.price === line.unitPrice && catalogProduct.taxPercentage === taxPercentage;
 
+        const unit = line.inventoryUnitId ? { inventoryUnitId: line.inventoryUnitId } : {};
         return matchesCatalog
-          ? { productId: line.productId, quantity: line.quantity }
+          ? { productId: line.productId, quantity: line.quantity, ...unit }
           : {
               productId: null,
               description: line.description,
               imei: line.imei || null,
+              ...(line.stockProductId ? { stockProductId: line.stockProductId } : {}),
+              ...unit,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
               taxPercentage,
@@ -309,6 +366,7 @@ export class BillCreate {
       .subscribe({
         next: (bill) => {
           this.submitting.set(false);
+          this.loadCatalog(); // stock counts changed
           this.savedBillId.set(bill.id);
           this.savedInvoiceNumber.set(bill.invoiceNumber);
           this.savedTotal.set(bill.totalAmount);

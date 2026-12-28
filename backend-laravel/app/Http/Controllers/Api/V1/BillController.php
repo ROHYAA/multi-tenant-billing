@@ -29,6 +29,8 @@ class BillController extends Controller
             'items.*.unitPrice' => ['nullable', 'numeric', 'min:0'],
             'items.*.taxPercentage' => ['nullable', 'numeric', 'min:0'],
             'items.*.imei' => ['nullable', 'string', 'max:20'],
+            'items.*.stockProductId' => ['nullable', 'integer'],
+            'items.*.inventoryUnitId' => ['nullable', 'integer'],
         ]);
 
         return ApiResponse::success($this->bills->create($data), 'Invoice created successfully', 201);
@@ -52,6 +54,8 @@ class BillController extends Controller
             'quantity' => ['required', 'numeric', 'min:0.01'],
             'unitPrice' => ['nullable', 'numeric', 'min:0'],
             'taxPercentage' => ['nullable', 'numeric', 'min:0'],
+            'stockProductId' => ['nullable', 'integer'],
+            'inventoryUnitId' => ['nullable', 'integer'],
         ]);
 
         return ApiResponse::success($this->bills->addItem($id, $data), 'Line item added successfully');

@@ -2,13 +2,17 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient, QueryParams } from '../../core/api/api-client';
 import { PageResponse } from '../../core/models/api-response.model';
-import { Bill, CreateBillRequest, Product, RecordPaymentRequest } from './bill.model';
+import { Bill, CreateBillRequest, Product, StockUnit, RecordPaymentRequest } from './bill.model';
 
 @Injectable({ providedIn: 'root' })
 export class BillService {
   private readonly api = inject(ApiClient);
 
   /** Unpaginated — all active products, prefetched once for instant client-side search. */
+  listStockUnits(productId: number): Observable<StockUnit[]> {
+    return this.api.get<StockUnit[]>(`/products/${productId}/units`);
+  }
+
   listActiveProducts(): Observable<Product[]> {
     return this.api.get<Product[]>('/products/active');
   }

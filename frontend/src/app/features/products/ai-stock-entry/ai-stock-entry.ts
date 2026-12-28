@@ -7,9 +7,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { ApiError } from '../../../core/models/api-response.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { AI_TEXT_FIELDS, AiStockDraft } from './ai-stock.model';
+import { Product } from '../product.model';
+import { AI_TEXT_FIELDS, AiStockDraft, StockReceiptRequest } from './ai-stock.model';
 import { AiStockService } from './ai-stock.service';
 import { shrinkImage } from './shrink-image';
 
@@ -39,6 +42,16 @@ export class AiStockEntry {
   private readonly service = inject(AiStockService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
+
+  protected readonly products = signal<Product[]>([]);
+  protected readonly existing = signal<Product | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  private analysisId: string | null = null;
+  /** Reused when the same data is sent again, so a retry cannot receive the stock twice. */
+  private lastSent: { body: string; key: string } | null = null;
 
   protected readonly maxPhotos = MAX_PHOTOS;
   protected readonly photos = signal<Photo[]>([]);
@@ -90,6 +103,10 @@ export class AiStockEntry {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.photos().forEach((p) => URL.revokeObjectURL(p.url)));
+    this.service
+      .stockableProducts()
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (products) => this.products.set(products), error: () => this.products.set([]) });
   }
 
   private newUnit() {
@@ -151,6 +168,7 @@ export class AiStockEntry {
   /** Fills only fields the user has not edited, so a second analysis never overwrites typed values. */
   private apply(draft: AiStockDraft): void {
     const { product } = draft;
+    this.analysisId = draft.analysisId;
     const controls = this.form.controls;
     for (const key of AI_TEXT_FIELDS) {
       if (controls[key].pristine) controls[key].setValue(product[key] ?? '');
@@ -199,7 +217,113 @@ export class AiStockEntry {
     this.form.controls.units.markAsDirty();
   }
 
+  selectExisting(id: number | null): void {
+    const product = this.products().find((p) => p.id === id) ?? null;
+    this.existing.set(product);
+    const mode = this.form.controls.trackingMode;
+    if (product?.inventory) {
+      mode.setValue(product.inventory.trackingMode);
+      mode.disable();
+    } else {
+      mode.enable();
+    }
+  }
+
+  /** A product with the same name. Shown as a suggestion only: nothing is merged without a click. */
+  protected sameName(): Product | null {
+    const name = this.form.controls.name.value.trim().toLowerCase();
+    return this.existing() || !name ? null : (this.products().find((p) => p.name.toLowerCase() === name) ?? null);
+  }
+
+  private missing(): string | null {
+    const v = this.form.getRawValue();
+    if (!this.existing() && !v.name.trim()) return 'Enter the product name.';
+    if (!this.existing() && !(v.sellingPrice !== null && v.sellingPrice >= 0)) return 'Enter the selling price.';
+    if (!(v.purchaseUnitCost !== null && v.purchaseUnitCost >= 0)) return 'Enter the purchase cost.';
+    if (!v.purchaseDate) return 'Enter the purchase date.';
+    if (v.trackingMode === 'QUANTITY') return v.quantity > 0 ? null : 'Enter the quantity.';
+    return v.units.every((u) => u.imei1.trim() || u.imei2.trim() || u.serialNumber.trim())
+      ? null
+      : 'Every unit needs an IMEI or a serial number.';
+  }
+
+  private request(): Omit<StockReceiptRequest, 'idempotencyKey'> {
+    const v = this.form.getRawValue();
+    const text = (value: string | null | undefined) => value?.trim() || null;
+    const existing = this.existing();
+    const serialized = v.trackingMode === 'SERIALIZED';
+
+    return {
+      analysisIds: this.analysisId ? [this.analysisId] : [],
+      supplierName: text(v.supplierName),
+      supplierInvoiceNumber: text(v.supplierInvoiceNumber),
+      purchaseDate: v.purchaseDate,
+      items: [
+        {
+          existingProductId: existing?.id ?? null,
+          product: existing
+            ? null
+            : {
+                name: v.name.trim(),
+                description: text(v.description),
+                sellingPrice: v.sellingPrice!,
+                taxPercentage: v.taxPercentage || 0,
+                hsnSacCode: text(v.hsnSacCode),
+                unitOfMeasure: text(v.unitOfMeasure),
+              },
+          family: {
+            brand: text(v.brand),
+            model: text(v.model),
+            modelNumber: text(v.modelNumber),
+            category: text(v.category),
+            manufacturer: text(v.manufacturer),
+          },
+          variant: {
+            trackingMode: v.trackingMode,
+            ram: text(v.ram),
+            storage: text(v.storage),
+            colour: text(v.colour),
+            variantLabel: text(v.variantLabel),
+            barcode: text(v.barcode),
+          },
+          quantity: serialized ? v.units.length : v.quantity,
+          purchaseUnitCost: v.purchaseUnitCost!,
+          units: serialized
+            ? v.units.map((u) => ({ imei1: text(u.imei1), imei2: text(u.imei2), serialNumber: text(u.serialNumber) }))
+            : [],
+        },
+      ],
+    };
+  }
+
+  save(): void {
+    if (this.saving()) return;
+    const problem = this.missing();
+    this.saveError.set(problem);
+    if (problem) return;
+
+    const payload = this.request();
+    const body = JSON.stringify(payload);
+    if (this.lastSent?.body !== body) this.lastSent = { body, key: newKey() };
+    this.saving.set(true);
+
+    this.service.receive({ idempotencyKey: this.lastSent.key, ...payload }).subscribe({
+      next: (receipt) => {
+        this.saving.set(false);
+        this.snackBar.open(`Stock received: ${receipt.receiptNumber}`, 'Dismiss', { duration: 6000 });
+        this.router.navigate(['/products']);
+      },
+      error: (err: ApiError) => {
+        this.saving.set(false);
+        this.saveError.set(err.message || 'Could not save the stock.');
+      },
+    });
+  }
+
   startOver(): void {
+    this.analysisId = null;
+    this.saveError.set(null);
+    this.selectExisting(null);
     this.photos().forEach((p) => URL.revokeObjectURL(p.url));
     this.photos.set([]);
     this.form.controls.units.clear();
@@ -211,4 +335,11 @@ export class AiStockEntry {
     this.photoError.set(null);
     this.showForm.set(false);
   }
+}
+
+/** UUID v4. crypto.randomUUID is missing when the app is opened over plain HTTP on a LAN address. */
+function newKey(): string {
+  return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+    (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
+  );
 }

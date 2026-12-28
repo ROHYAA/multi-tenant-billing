@@ -53,6 +53,7 @@ class UsedPhoneService
         }
 
         return DB::transaction(function () use ($d, $imei1, $imei2, $mobile, $idType, $idNumber) {
+            app(InventoryService::class)->lockShop();
             $this->assertNotInStock(array_filter([$imei1, $imei2]));
             $this->ensurePurchaseSeries();
 
@@ -357,6 +358,9 @@ class UsedPhoneService
     private function assertNotInStock(array $imeis): void
     {
         foreach ($imeis as $imei) {
+            if (app(InventoryService::class)->imeiInStock($imei)) {
+                throw ApiException::invalid("IMEI {$imei} is already in stock as a new boxed unit.");
+            }
             $inRegister = UsedPhonePurchase::query()
                 ->where('status', 'IN_STOCK')
                 ->where(fn ($q) => $q->where('imei1', $imei)->orWhere('imei2', $imei))

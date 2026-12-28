@@ -8,6 +8,9 @@ export interface Product {
   hsnSacCode?: string;
   imei?: string;
   unit?: string;
+  usedPhonePurchaseId?: number | null;
+  /** Set only for stock-tracked products (Laravel API). */
+  inventory?: { trackingMode: 'QUANTITY' | 'SERIALIZED'; onHand: number } | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

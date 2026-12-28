@@ -329,6 +329,25 @@ Optional: `sellerAddress`, `sellerPhotoAttachmentId`, `phonePhotoAttachmentId`, 
 
 Errors: `400` `VAL_6001` bad upload; `403` permission or write-blocked shop; `429` `AI_4290` per-minute, `AI_4291` daily limit; `503` `AI_5031` not configured or provider failure.
 
+### Stock — `StockController` (Laravel only)
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| POST | `/stock-receipts` | PRODUCT_MANAGE | Receive stock. `201`; a retry with the same `idempotencyKey` and body returns `200`. |
+| GET | `/stock-receipts/{id}` | PRODUCT_MANAGE | |
+| POST | `/stock-receipts/{id}/void` | PRODUCT_MANAGE | Only while nothing from it is sold. |
+| GET | `/products/{id}/units` | BILLING_MANAGE | In-stock IMEI/serial units. |
+| GET | `/products/{id}/stock-movements` | PRODUCT_MANAGE | Latest 200. |
+
+Request body for `/stock-receipts`: see [AI_STOCK_ENTRY.md](../AI_STOCK_ENTRY.md) "API contract".
+
+**Changes to existing endpoints**
+
+- Product responses add `inventory`: `{trackingMode, onHand}`, or null when untracked.
+- Bill lines accept `stockProductId` and `inventoryUnitId`; bill responses add `items[].inventoryUnitId`.
+- Finalize reduces stock and returns `409` if there is not enough; void restores it.
+- Product and used-phone creation reject an IMEI that is in stock as a boxed unit.
+
 ## Changelog
 
 | Date | Change |
@@ -338,3 +357,4 @@ Errors: `400` `VAL_6001` bad upload; `403` permission or write-blocked shop; `42
 | 2026-10-21 | Used-phone buy/sell API (`/used-phones/*`), used-phone rules on bill create/finalize/void, product `usedPhonePurchaseId`, attachment delete guard, voucher PDF, redesigned invoice PDF, `Content-Length` on PDFs. |
 | 2026-10-14 | Phase 0 audit of the Java API (sections A–E). |
 | 2026-12-28 | `POST /ai-stock/analyze` (AI stock entry, Phase 3). Laravel only. |
+| 2026-12-28 | Stock receipts, units and movements; stock reduction on finalize, restore on void; product `inventory`. Laravel only. |

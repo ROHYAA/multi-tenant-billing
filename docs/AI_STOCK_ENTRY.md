@@ -2,7 +2,7 @@
 
 ## Status
 
-**Phase 2 design approved on 2026-12-28. Phase 3 (Laravel Gemini integration) and Phase 4 (Angular upload/review screen) are implemented and tested with a faked provider.** Not yet done: a call to the real Gemini API, a run against a live backend or a phone, stock tables, receipts, and stock reduction on sale. Nothing has been deployed or migrated.
+**Phases 3–5 are implemented (2026-12-28):** AI analysis, the review screen, stock receipts and stock reduction on sale. Tests pass on SQLite and MySQL 8. Not yet done: a call to the real Gemini API, a manual run in a browser or on a phone, the Capacitor camera plugin (Phase 6). Nothing has been deployed and no real database migrated.
 
 Decisions on approval:
 
@@ -66,7 +66,7 @@ This is an additive schema/API change required to make the requested manual inve
 2. **Contracts and data model** — complete and approved. Confirm stock semantics, duplicate behavior, response JSON, quota defaults, and serial-number rules. Check current official Gemini model/JSON-schema/free-tier availability before choosing a model.
 3. **Laravel provider integration** — implemented (see "Phase 3 notes"). configuration, Gemini client, extraction service, schema validation, temporary image handling, rate/quota controls, and mocked unit/feature tests. No inventory writes from analyze.
 4. **Angular upload/review** — implemented (see "Phase 4 notes"). Products entry action, multiple image previews/removal, camera/gallery/file selection, analysis/retry states, editable extracted fields, uncertainty display, and manual stock fields.
-5. **Confirm and stock persistence** — additive migrations and transactional tenant-scoped service; duplicate checks; stock reduction on bill finalization and restore on void.
+5. **Confirm and stock persistence** — additive migrations and transactional tenant-scoped service; duplicate checks; stock reduction on bill finalization and restore on void. Implemented (see "Phase 5 notes").
 6. **Capacitor camera/gallery** — add and synchronize the official Capacitor Camera plugin for Android, retain desktop upload, and verify runtime permissions and cancellation/errors.
 7. **Verification and release notes** — run Laravel feature tests with fake Gemini, Angular tests/build, security and tenant-isolation checks, then document deployment configuration. Do not deploy or run against production data without explicit approval.
 
@@ -320,6 +320,30 @@ No application implementation, migration, database write, or test execution was 
 - Up to 4 photos by camera or file picker. Photos over 3 MB are shrunk to JPEG in the browser.
 - Unsure values are marked until edited. A second analysis does not overwrite edited fields.
 - Serialized items take one row (IMEI 1, IMEI 2, serial) per unit; the row count is the quantity.
-- **Save to stock is disabled.** It needs `POST /stock-receipts` from Phase 5, which must add the request payload, unit validation and duplicate warnings. Send `analysisId` from the draft then.
+- Saving was added in Phase 5. Phase 4 shipped with it disabled, as it needed `POST /stock-receipts` from Phase 5, which must add the request payload, unit validation and duplicate warnings. Send `analysisId` from the draft then.
 - Camera uses the file input's `capture` attribute. The Capacitor Camera plugin remains Phase 6.
+
+## Phase 5 notes (implemented 2026-12-28)
+
+**Behaviour to know**
+
+- A product is stock-tracked only after its first receipt. From then on it cannot be sold beyond what was received, so **receive existing shelf stock first** (or all of it at once).
+- Stock is reduced at bill finalization and restored on void. Drafts reserve nothing. Lines typed as free text reduce nothing.
+- A line with an edited price sends `stockProductId`, so it still reduces stock and keeps the edited price.
+- Serialized lines need the unit chosen on the bill screen (`inventoryUnitId`), quantity 1. The unit's IMEI is printed; serial-only units add `(S/N …)` to the description.
+- IMEIs on new units must be 15 digits with a valid check digit.
+- A receipt can be voided only while nothing from it has been sold. This frees its IMEIs for re-entry.
+
+**Differences from the Phase 2 design**
+
+- `inventory_identifiers` holds only received units. Live product IMEIs and in-stock used phones are checked in code under a shop row lock, with no backfill. A permanent cross-source registry would have blocked the existing rule that a sold phone can be bought back.
+- `ai_stock_analyses.stock_receipt_id` replaces the `stock_receipt_analyses` join table.
+- Product families are reused when brand and model match exactly. Products and variants are never merged automatically.
+- Insufficient stock and duplicate IMEI return `409` / `RES_4002`; other rule failures return `400`.
+
+**Not built**
+
+- Manual adjustment, damage/loss and customer-return movements, so a wrong count cannot be corrected once part of a receipt is sold.
+- Screens for viewing or voiding receipts and stock history (API only).
+- FIFO cost allocation and cost/profit reports.
 

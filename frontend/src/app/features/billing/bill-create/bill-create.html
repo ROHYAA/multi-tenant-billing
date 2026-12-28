@@ -52,9 +52,22 @@
         <mat-option [value]="p">
           {{ p.name }} <span class="opacity-60">— {{ p.price | currency: 'INR' }}</span>
           @if (p.imei) { <span class="ml-1 text-xs opacity-60">IMEI {{ p.imei }}</span> }
+          @if (p.inventory) { <span class="ml-1 text-xs opacity-60">{{ p.inventory.onHand }} in stock</span> }
         </mat-option>
       }
     </mat-autocomplete>
+
+    @if (stagingSerialized()) {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Unit being sold</mat-label>
+        <select matNativeControl (change)="stagingUnitId.set(+$any($event.target).value || null)">
+          <option value=""></option>
+          @for (unit of availableUnits(); track unit.id) {
+            <option [value]="unit.id" [selected]="unit.id === stagingUnitId()">{{ unitLabel(unit) }}</option>
+          }
+        </select>
+      </mat-form-field>
+    }
 
     <div class="bill-entry-grid mt-2 grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(8rem,1fr)_5rem_5rem_5rem_5rem_6rem]">
       <mat-form-field appearance="outline">
@@ -97,7 +110,9 @@
         <div class="bill-line flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border px-3 py-2" style="border-color: var(--mat-sys-outline-variant)">
           <span class="w-full truncate text-sm md:w-auto md:flex-1">
             {{ line.description }}
-            @if (line.imei) {
+            @if (line.unitLabel) {
+              <span class="ml-1 text-xs opacity-60">{{ line.unitLabel }}</span>
+            } @else if (line.imei) {
               <span class="ml-1 text-xs opacity-60">IMEI {{ line.imei }}</span>
             }
           </span>
@@ -110,6 +125,7 @@
             min="0.01"
             step="0.01"
             [value]="line.quantity"
+            [disabled]="!!line.inventoryUnitId"
             (change)="updateItemQty(line.localId, $any($event.target).value)"
           />
           <label class="flex items-center gap-1 text-xs opacity-60 md:sr-only">Rate</label>

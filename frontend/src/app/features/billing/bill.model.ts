@@ -7,7 +7,16 @@ export interface Product {
   imei?: string;
   /** Set when this product is a second-hand phone bought in via Used Phones. */
   usedPhonePurchaseId?: number | null;
+  /** Set only for stock-tracked products (Laravel API). */
+  inventory?: { trackingMode: 'QUANTITY' | 'SERIALIZED'; onHand: number } | null;
   isActive: boolean;
+}
+
+export interface StockUnit {
+  id: number;
+  imei1: string | null;
+  imei2: string | null;
+  serialNumber: string | null;
 }
 
 /**
@@ -22,6 +31,10 @@ export interface CartLine {
   productId: number | null;
   description: string;
   imei?: string | null;
+  /** Set for stock-tracked products, so an edited price still reduces stock. */
+  stockProductId?: number | null;
+  inventoryUnitId?: number | null;
+  unitLabel?: string | null;
   quantity: number;
   unitPrice: number;
   cgstPercentage: number;
@@ -40,6 +53,8 @@ export interface CreateBillRequest {
     productId?: number | null;
     description?: string;
     imei?: string | null;
+    stockProductId?: number | null;
+    inventoryUnitId?: number | null;
     quantity: number;
     unitPrice?: number;
     taxPercentage?: number;
