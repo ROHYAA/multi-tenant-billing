@@ -382,3 +382,4 @@ Bill responses add `items[].stockTracked` and `items[].returnedQuantity`.
 | 2027-01-02 | Receipt list, low-stock list and alert level. Laravel only. |
 | 2027-01-02 | Invoice PDF: UPI QR code (amount only while unpaid), short bills fit one page. Adds `bacon/bacon-qr-code`. Laravel only. |
 | 2027-01-02 | `phoneFeatures` added to `/auth/me` and the login/signup `tenant` object. False hides IMEI and used-phone screens (screens only; the APIs are not blocked). True for `MOBILE_ELECTRONICS`, shops with no type, and shops with used-phone records. Laravel only. |
+| 2027-01-02 | Java A4 invoice PDF (`CASH_MEMO_V1`): bank details beside the UPI QR and signature, short bills fit one page, no QR amount once paid, no QR on draft or void bills. |

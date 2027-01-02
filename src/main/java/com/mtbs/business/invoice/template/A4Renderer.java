@@ -28,6 +28,7 @@ import com.mtbs.shared.exception.ResourceException;
 import com.mtbs.tenant.settings.entity.ShopSettings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
@@ -69,15 +70,28 @@ public class A4Renderer implements BillTemplateRenderer {
     @Override
     public byte[] render(Bill invoice, List<BillItem> items, Customer customer, ShopSettings settings, BillRenderOptions options) {
         try {
-            return buildPdf(invoice, items, customer, settings, options);
+            Layout full = buildPdf(invoice, items, customer, settings, options, 1f);
+            // A short bill that spills onto a second page (long terms, signature) is redrawn smaller.
+            if (full.pages() > 1 && items.size() <= 10) {
+                for (float scale : new float[]{0.9f, 0.8f}) {
+                    Layout smaller = buildPdf(invoice, items, customer, settings, options, scale);
+                    if (smaller.pages() == 1) {
+                        return smaller.pdf();
+                    }
+                }
+            }
+            return full.pdf();
         } catch (Exception e) {
             throw ResourceException.invalid("PDF generation failed: " + e.getMessage());
         }
     }
 
-    private byte[] buildPdf(Bill invoice, List<BillItem> items, Customer customer,
-                             ShopSettings settings, BillRenderOptions options) throws Exception {
-        float baseFontSize = settings.getFontSize() != null ? settings.getFontSize() : 10;
+    private record Layout(byte[] pdf, int pages) {
+    }
+
+    private Layout buildPdf(Bill invoice, List<BillItem> items, Customer customer,
+                            ShopSettings settings, BillRenderOptions options, float scale) throws Exception {
+        float baseFontSize = (settings.getFontSize() != null ? settings.getFontSize() : 10) * scale;
         float marginPt = mmToPt(settings.getMargin() != null ? settings.getMargin() : 5);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -102,14 +116,14 @@ public class A4Renderer implements BillTemplateRenderer {
             addNotes(document, invoice.getNotes(), bold, regular, baseFontSize);
         }
 
-        addQrCode(document, invoice, settings, pdfDoc, regular, baseFontSize);
-        addSignature(document, settings, regular, baseFontSize);
+        addPaymentAndSignature(document, invoice, settings, pdfDoc, bold, regular, baseFontSize);
         addFooter(document, invoice, settings, regular, bold, baseFontSize);
 
         support.drawWatermark(pdfDoc, settings);
 
+        int pages = pdfDoc.getNumberOfPages();
         document.close();
-        return baos.toByteArray();
+        return new Layout(baos.toByteArray(), pages);
     }
 
     private void addBusinessHeader(Document document, ShopSettings settings, PdfFont bold, PdfFont regular, float baseFontSize) {
@@ -326,24 +340,44 @@ public class A4Renderer implements BillTemplateRenderer {
         }
     }
 
-    private void addQrCode(Document document, Bill invoice, ShopSettings settings, PdfDocument pdfDoc, PdfFont regular, float baseFontSize) {
+    /** Bank details, UPI QR and signature share one row, which keeps short bills on one page. */
+    private void addPaymentAndSignature(Document document, Bill invoice, ShopSettings settings, PdfDocument pdfDoc,
+                                   PdfFont bold, PdfFont regular, float baseFontSize) {
         Image qr = support.generateUpiQrCode(invoice, settings, pdfDoc);
-        if (qr == null) {
-            return;
-        }
-        qr.setMaxWidth(70).setMaxHeight(70);
-        Table qrTable = new Table(UnitValue.createPercentArray(new float[]{85, 15}))
+        boolean hasBank = StringUtils.hasText(settings.getBankAccountNo());
+        Table table = new Table(UnitValue.createPercentArray(new float[]{50, 20, 30}))
                 .setWidth(UnitValue.createPercentValue(100))
-                .setMarginBottom(10);
-        qrTable.addCell(new Cell().setBorder(Border.NO_BORDER));
-        Cell qrCell = new Cell()
-                .add(qr)
-                .add(new Paragraph("Scan to pay").setFont(regular).setFontSize(baseFontSize * 0.75f)
-                        .setFontColor(MUTED_TEXT).setTextAlignment(TextAlignment.CENTER))
-                .setBorder(Border.NO_BORDER)
-                .setTextAlignment(TextAlignment.CENTER);
-        qrTable.addCell(qrCell);
-        document.add(qrTable);
+                .setMarginBottom(6)
+                .setKeepTogether(true);
+
+        Cell bank = new Cell().setBorder(Border.NO_BORDER);
+        if (hasBank) {
+            bank.add(new Paragraph("Bank Details").setFont(bold).setFontSize(baseFontSize * 0.9f).setMarginBottom(2));
+            addBankLine(bank, "Bank", settings.getBankName(), regular, baseFontSize);
+            addBankLine(bank, "A/C No", settings.getBankAccountNo(), regular, baseFontSize);
+            addBankLine(bank, "IFSC", settings.getBankIfsc(), regular, baseFontSize);
+            addBankLine(bank, "Branch", settings.getBankBranch(), regular, baseFontSize);
+        }
+        table.addCell(bank);
+
+        Cell qrCell = new Cell().setBorder(Border.NO_BORDER).setTextAlignment(TextAlignment.CENTER);
+        if (qr != null) {
+            qr.setMaxWidth(70).setMaxHeight(70);
+            qrCell.add(qr).add(new Paragraph("Scan to pay").setFont(regular).setFontSize(baseFontSize * 0.75f)
+                    .setFontColor(MUTED_TEXT).setTextAlignment(TextAlignment.CENTER));
+        }
+        table.addCell(qrCell);
+
+        Cell signature = new Cell().setBorder(Border.NO_BORDER);
+        addSignature(signature, settings, regular, baseFontSize);
+        table.addCell(signature);
+        document.add(table);
+    }
+
+    private void addBankLine(Cell cell, String label, String value, PdfFont font, float baseFontSize) {
+        if (StringUtils.hasText(value)) {
+            cell.add(new Paragraph(label + ": " + value).setFont(font).setFontSize(baseFontSize * 0.85f).setMargin(0));
+        }
     }
 
     private void addNotes(Document document, String notes, PdfFont bold, PdfFont regular, float baseFontSize) {
@@ -356,7 +390,7 @@ public class A4Renderer implements BillTemplateRenderer {
                 .setMarginBottom(10));
     }
 
-    private void addSignature(Document document, ShopSettings settings, PdfFont regular, float baseFontSize) {
+    private void addSignature(Cell cell, ShopSettings settings, PdfFont regular, float baseFontSize) {
         if (!Boolean.TRUE.equals(settings.getShowSignature())) {
             return;
         }
@@ -365,13 +399,13 @@ public class A4Renderer implements BillTemplateRenderer {
         if (signatureImage != null) {
             signatureImage.setMaxWidth(120).setMaxHeight(50);
             signatureImage.setHorizontalAlignment(com.itextpdf.layout.properties.HorizontalAlignment.RIGHT);
-            document.add(signatureImage);
+            cell.add(signatureImage);
         } else {
-            document.add(new Paragraph("\n_______________________")
+            cell.add(new Paragraph("\n_______________________")
                     .setFont(regular).setFontSize(baseFontSize)
                     .setTextAlignment(TextAlignment.RIGHT).setMarginTop(10));
         }
-        document.add(new Paragraph("Authorized Signatory")
+        cell.add(new Paragraph("Authorized Signatory")
                 .setFont(regular).setFontSize(baseFontSize * 0.9f).setFontColor(MUTED_TEXT)
                 .setTextAlignment(TextAlignment.RIGHT));
     }
@@ -382,12 +416,14 @@ public class A4Renderer implements BillTemplateRenderer {
         if (settings.getTermsAndConditions() != null && !settings.getTermsAndConditions().isBlank()) {
             document.add(new Paragraph("Terms & Conditions").setFont(bold).setFontSize(baseFontSize * 0.9f).setFontColor(MUTED_TEXT));
             document.add(new Paragraph(settings.getTermsAndConditions())
-                    .setFont(regular).setFontSize(baseFontSize * 0.8f).setFontColor(MUTED_TEXT).setMarginBottom(6));
+                    .setFont(regular).setFontSize(baseFontSize * 0.8f).setFontColor(MUTED_TEXT)
+                    .setMultipliedLeading(1.05f).setMarginBottom(6));
         }
 
         if (settings.getWarrantyText() != null && !settings.getWarrantyText().isBlank()) {
             document.add(new Paragraph(settings.getWarrantyText())
-                    .setFont(regular).setFontSize(baseFontSize * 0.8f).setFontColor(MUTED_TEXT).setMarginBottom(6));
+                    .setFont(regular).setFontSize(baseFontSize * 0.8f).setFontColor(MUTED_TEXT)
+                    .setMultipliedLeading(1.05f).setMarginBottom(6));
         }
 
         String dueText = invoice.getDueDate() != null

@@ -152,6 +152,25 @@ class BillPdfServiceTest {
         }
 
         @Test
+        @DisplayName("a short bill with long terms, bank details and QR stays on one page")
+        void generatePdf_a4_longTerms_fitsOnePage() throws Exception {
+            shopSettingsService.updateSettings(UpdateShopSettingsRequest.builder()
+                    .bankName("Test Bank").bankAccountNo("1234567890").bankIfsc("TEST0000001")
+                    .showQrCode(true).showSignature(true)
+                    .termsAndConditions("Goods once sold are not taken back or exchanged.\n".repeat(30))
+                    .build());
+
+            byte[] pdf = billPdfService.generatePdf(billId, BillRenderOptions.NONE);
+
+            try (PdfDocument doc = new PdfDocument(new PdfReader(new ByteArrayInputStream(pdf)))) {
+                assertEquals(1, doc.getNumberOfPages(), () -> "PAGE2[" + PdfTextExtractor.getTextFromPage(doc.getPage(2)) + "]");
+                String text = PdfTextExtractor.getTextFromPage(doc.getPage(1));
+                assertTrue(text.contains("A/C No: 1234567890"), "Expected bank account in PDF text");
+                assertTrue(text.contains("Scan to pay"), "Expected QR caption in PDF text");
+            }
+        }
+
+        @Test
         @DisplayName("generatePdf with copyType prints the copy label")
         void generatePdf_withCopyType_printsLabel() throws Exception {
             byte[] pdf = billPdfService.generatePdf(billId, new BillRenderOptions(CopyType.DUPLICATE));

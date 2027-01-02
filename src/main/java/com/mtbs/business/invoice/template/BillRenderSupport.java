@@ -13,6 +13,7 @@ import com.itextpdf.kernel.pdf.extgstate.PdfExtGState;
 import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.layout.element.Image;
 import com.mtbs.business.invoice.entity.Bill;
+import com.mtbs.shared.enums.bill.InvoiceStatus;
 import com.mtbs.tenant.attachment.service.AttachmentService;
 import com.mtbs.tenant.settings.entity.ShopSettings;
 import lombok.RequiredArgsConstructor;
@@ -84,7 +85,9 @@ class BillRenderSupport {
      * there is nothing sensible to encode otherwise.
      */
     Image generateUpiQrCode(Bill invoice, ShopSettings settings, PdfDocument pdfDoc) {
-        if (!Boolean.TRUE.equals(settings.getShowQrCode()) || !StringUtils.hasText(settings.getUpiId())) {
+        boolean open = invoice.getStatus() == InvoiceStatus.OPEN;
+        if ((!open && invoice.getStatus() != InvoiceStatus.PAID)
+                || !Boolean.TRUE.equals(settings.getShowQrCode()) || !StringUtils.hasText(settings.getUpiId())) {
             return null;
         }
         try {
@@ -92,7 +95,7 @@ class BillRenderSupport {
             String upiLink = "upi://pay"
                     + "?pa=" + encode(settings.getUpiId())
                     + "&pn=" + encode(payeeName)
-                    + "&am=" + invoice.getTotalAmount().setScale(2, java.math.RoundingMode.HALF_UP)
+                    + (open ? "&am=" + invoice.getTotalAmount().setScale(2, java.math.RoundingMode.HALF_UP) : "")
                     + "&cu=" + encode(invoice.getCurrency() != null ? invoice.getCurrency() : "INR")
                     + "&tn=" + encode(invoice.getInvoiceNumber());
 
