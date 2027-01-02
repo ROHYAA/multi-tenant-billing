@@ -27,6 +27,9 @@ public class ProductResponse {
      * but remain visible in historical invoice line items.
      */
     private Boolean isActive;
+
+    /** Null for products without stock tracking. */
+    private com.mtbs.business.stock.dto.StockViews.Summary inventory;
  
     private Instant createdAt;
     private Instant updatedAt;

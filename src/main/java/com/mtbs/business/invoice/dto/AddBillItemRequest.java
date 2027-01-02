@@ -19,6 +19,11 @@ import java.math.BigDecimal;
 public class AddBillItemRequest {
  
     private Long productId;
+
+    /** Keeps stock moving when the price was edited and productId is left out. */
+    private Long stockProductId;
+
+    private Long inventoryUnitId;
  
     @Size(max = 500)
     private String description;

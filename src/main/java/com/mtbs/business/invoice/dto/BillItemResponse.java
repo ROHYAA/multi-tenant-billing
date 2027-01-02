@@ -19,6 +19,8 @@ public class BillItemResponse {
      * Source product ID. Null if this was a free-text line item.
      */
     private Long       productId;
+
+    private Long       inventoryUnitId;
  
     /** Line item label as it appears on the PDF invoice. */
     private String     description;

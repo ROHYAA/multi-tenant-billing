@@ -18,5 +18,6 @@ public interface ProductMapper {
     @Mapping(target = "isActive", source = "isActive")
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
+    @Mapping(target = "inventory", ignore = true)
     ProductResponse toResponse(Product entity);
 }

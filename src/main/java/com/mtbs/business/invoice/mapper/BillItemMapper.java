@@ -16,5 +16,6 @@ public interface BillItemMapper {
     @Mapping(target = "taxPercentage", source = "taxPercentage")
     @Mapping(target = "taxAmount", source = "taxAmount")
     @Mapping(target = "total", source = "total")
+    @Mapping(target = "inventoryUnitId", source = "stockUnitId")
     BillItemResponse toResponse(BillItem entity);
 }

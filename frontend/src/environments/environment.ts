@@ -6,4 +6,6 @@ export const environment = {
   adsenseSlot: '',
   /** AI stock entry needs the Laravel API; the Java API has no such endpoint. */
   aiStockEntry: false,
+  /** Receiving stock, unit tracking and history; both APIs have these. */
+  stockTracking: true,
 };

@@ -1,67 +1,69 @@
 <app-page-header
-  title="AI Stock Entry"
-  [breadcrumbs]="[{ label: 'Products', link: '/products' }, { label: 'AI Stock Entry' }]"
+  [title]="ai ? 'AI Stock Entry' : 'Receive stock'"
+  [breadcrumbs]="[{ label: 'Products', link: '/products' }, { label: ai ? 'AI Stock Entry' : 'Receive stock' }]"
 >
   @if (photos().length || showForm()) {
     <button mat-stroked-button type="button" (click)="startOver()">Start over</button>
   }
 </app-page-header>
 
-<section class="mb-4 flex flex-col gap-3">
-  <p class="text-sm opacity-80">Add up to {{ maxPhotos }} photos of one product's box or labels.</p>
+@if (ai) {
+  <section class="mb-4 flex flex-col gap-3">
+    <p class="text-sm opacity-80">Add up to {{ maxPhotos }} photos of one product's box or labels.</p>
 
-  <div class="flex flex-wrap gap-2">
-    <input #camera type="file" accept="image/*" capture="environment" hidden (change)="addPhotos(camera)" />
-    <input #gallery type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="addPhotos(gallery)" />
-    <button mat-stroked-button type="button" (click)="camera.click()" [disabled]="photos().length >= maxPhotos">
-      <mat-icon>photo_camera</mat-icon> Take photo
-    </button>
-    <button mat-stroked-button type="button" (click)="gallery.click()" [disabled]="photos().length >= maxPhotos">
-      <mat-icon>photo_library</mat-icon> Choose files
-    </button>
-  </div>
-
-  @if (photoError(); as message) {
-    <p class="text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
-  }
-
-  @if (photos().length) {
-    <ul class="flex flex-wrap gap-3">
-      @for (photo of photos(); track photo.url; let i = $index) {
-        <li class="relative">
-          <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" class="h-28 w-28 rounded-lg object-cover" />
-          <button
-            mat-mini-fab
-            type="button"
-            class="!absolute -right-2 -top-2"
-            [attr.aria-label]="'Remove photo ' + (i + 1)"
-            (click)="removePhoto(photo)"
-          >
-            <mat-icon>close</mat-icon>
-          </button>
-        </li>
-      }
-    </ul>
-  }
-
-  <div class="flex flex-wrap gap-2">
-    <button mat-flat-button color="primary" type="button" (click)="analyze()" [disabled]="!photos().length || analyzing()">
-      <mat-icon>auto_awesome</mat-icon> {{ analyzing() ? 'Analyzing…' : 'Analyze photos' }}
-    </button>
-    @if (!showForm()) {
-      <button mat-button type="button" (click)="enterManually()">Enter manually</button>
-    }
-  </div>
-  @if (analyzing()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
-  @if (error(); as message) {
-    <div class="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--mat-sys-error)] p-3" role="alert">
-      <span class="text-sm">{{ message }}</span>
-      <button mat-stroked-button type="button" (click)="analyze()" [disabled]="!photos().length">Retry</button>
+    <div class="flex flex-wrap gap-2">
+      <input #camera type="file" accept="image/*" capture="environment" hidden (change)="addPhotos(camera)" />
+      <input #gallery type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="addPhotos(gallery)" />
+      <button mat-stroked-button type="button" (click)="camera.click()" [disabled]="photos().length >= maxPhotos">
+        <mat-icon>photo_camera</mat-icon> Take photo
+      </button>
+      <button mat-stroked-button type="button" (click)="gallery.click()" [disabled]="photos().length >= maxPhotos">
+        <mat-icon>photo_library</mat-icon> Choose files
+      </button>
     </div>
-  }
-</section>
+
+    @if (photoError(); as message) {
+      <p class="text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+    }
+
+    @if (photos().length) {
+      <ul class="flex flex-wrap gap-3">
+        @for (photo of photos(); track photo.url; let i = $index) {
+          <li class="relative">
+            <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" class="h-28 w-28 rounded-lg object-cover" />
+            <button
+              mat-mini-fab
+              type="button"
+              class="!absolute -right-2 -top-2"
+              [attr.aria-label]="'Remove photo ' + (i + 1)"
+              (click)="removePhoto(photo)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="flex flex-wrap gap-2">
+      <button mat-flat-button color="primary" type="button" (click)="analyze()" [disabled]="!photos().length || analyzing()">
+        <mat-icon>auto_awesome</mat-icon> {{ analyzing() ? 'Analyzing…' : 'Analyze photos' }}
+      </button>
+      @if (!showForm()) {
+        <button mat-button type="button" (click)="enterManually()">Enter manually</button>
+      }
+    </div>
+    @if (analyzing()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @if (error(); as message) {
+      <div class="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--mat-sys-error)] p-3" role="alert">
+        <span class="text-sm">{{ message }}</span>
+        <button mat-stroked-button type="button" (click)="analyze()" [disabled]="!photos().length">Retry</button>
+      </div>
+    }
+  </section>
+}
 
 @if (showForm()) {
   <form [formGroup]="form" class="flex max-w-3xl flex-col gap-2">

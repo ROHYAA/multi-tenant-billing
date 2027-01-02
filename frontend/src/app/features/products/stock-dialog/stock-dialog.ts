@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -39,6 +40,8 @@ const LABELS: Record<string, string> = {
 export class StockDialog {
   protected readonly data = inject<{ product: Product }>(MAT_DIALOG_DATA);
   private readonly service = inject(StockService);
+  /** Alert level and corrections are not in the Java API yet. */
+  protected readonly corrections = environment.aiStockEntry;
   private readonly ref = inject(MatDialogRef<StockDialog>);
 
   protected readonly stock = signal<StockDetail | null>(null);

@@ -45,6 +45,7 @@ export class ProductList {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly aiStockEntry = environment.aiStockEntry;
+  protected readonly stockTracking = environment.stockTracking;
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
 
@@ -62,7 +63,7 @@ export class ProductList {
       ? [{ key: 'imei', header: 'IMEI', mobilePriority: 4, cell: (p: Product) => p.imei || '—' }]
       : []),
     { key: 'unit', header: 'Unit', cell: (p) => p.unit || '—' },
-    ...(environment.aiStockEntry
+    ...(environment.stockTracking
       ? [{ key: 'stock', header: 'Stock', align: 'right' as const, cell: (p: Product) => (p.inventory ? `${p.inventory.onHand}${p.inventory.lowStock ? ' (low)' : ''}` : '—') }]
       : []),
     { key: 'price', header: 'Price', mobilePriority: 2, align: 'right', cell: (p) => this.formatCurrency(p.price) },

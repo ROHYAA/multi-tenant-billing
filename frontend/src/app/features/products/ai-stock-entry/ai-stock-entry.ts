@@ -11,6 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { ApiError } from '../../../core/models/api-response.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth';
 import { newKey } from '../../../shared/utils/new-key';
 import { Product } from '../product.model';
@@ -43,6 +44,8 @@ interface Photo {
 export class AiStockEntry {
   private readonly service = inject(AiStockService);
   protected readonly phoneFeatures = inject(AuthService).phoneFeatures;
+  /** Without the AI service this is a plain "receive stock" form. */
+  protected readonly ai = environment.aiStockEntry;
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
@@ -61,7 +64,7 @@ export class AiStockEntry {
   protected readonly photoError = signal<string | null>(null);
   protected readonly analyzing = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly showForm = signal(false);
+  protected readonly showForm = signal(!environment.aiStockEntry);
   protected readonly warnings = signal<string[]>([]);
   private readonly verify = signal<ReadonlySet<string>>(new Set());
 
@@ -336,6 +339,6 @@ export class AiStockEntry {
     this.verify.set(new Set());
     this.error.set(null);
     this.photoError.set(null);
-    this.showForm.set(false);
+    this.showForm.set(!this.ai);
   }
 }

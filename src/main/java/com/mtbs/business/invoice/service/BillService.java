@@ -1,5 +1,7 @@
 package com.mtbs.business.invoice.service;
 
+import com.mtbs.business.stock.entity.StockUnit;
+import com.mtbs.business.stock.service.StockService;
 import com.mtbs.business.customer.service.CustomerService;
 import com.mtbs.business.product.service.ProductService;
 import com.mtbs.business.invoice.dto.AddBillItemRequest;
@@ -88,6 +90,7 @@ public class BillService {
     private final BillMapper invoiceMapper;
     private final BillItemMapper itemMapper;
     private final NumberSeriesService numberSeriesService;
+    private final StockService stockService;
 
     private final BillPdfService pdfService;
 
@@ -190,7 +193,7 @@ public class BillService {
      */
     @Transactional
     public BillResponse finalize(Long invoiceId) {
-        Bill invoice = findOrThrow(invoiceId);
+        Bill invoice = getEntityByIdForUpdate(invoiceId);
         assertDraft(invoice);
 
         // Query items separately for validation — do NOT call invoice.setItems()
@@ -198,6 +201,11 @@ public class BillService {
         if (itemCount == 0) {
             throw ResourceException.invalid("Cannot finalize an invoice with no line items");
         }
+
+        stockService.consume(invoiceId, itemRepository.findAllByInvoiceId(invoiceId).stream()
+                .map(item -> new StockService.SaleLine(item.getId(), item.getProductId(), item.getDescription(),
+                        item.getQuantity(), item.getStockUnitId()))
+                .toList());
 
         invoice.setStatus(InvoiceStatus.OPEN);
         invoice.setDueDate(Instant.now().plusSeconds(
@@ -249,7 +257,7 @@ public class BillService {
      */
     @Transactional
     public BillResponse voidInvoice(Long invoiceId) {
-        Bill invoice = findOrThrow(invoiceId);
+        Bill invoice = getEntityByIdForUpdate(invoiceId);
 
         if (invoice.getStatus() == InvoiceStatus.PAID) {
             throw ResourceException.invalid(
@@ -263,6 +271,8 @@ public class BillService {
                 "Cannot void an invoice with a pending credit payment against it. "
                     + "Wait for it to be confirmed or collected differently first.");
         }
+
+        stockService.restore(invoiceId);
 
         invoice.setStatus(InvoiceStatus.VOID);
         Bill saved = invoiceRepository.save(invoice);
@@ -410,8 +420,8 @@ public class BillService {
             description   = product.getName();
         }
 
-        return buildItemWithCalculations(invoice, productId, description,
-                req.getQuantity(), unitPrice, taxPercentage);
+        return buildStockLine(invoice, productId, req.getStockProductId(), req.getInventoryUnitId(),
+                description, req.getQuantity(), unitPrice, taxPercentage);
     }
 
     /**
@@ -436,8 +446,24 @@ public class BillService {
             description   = product.getName();
         }
 
-        return buildItemWithCalculations(invoice, productId, description,
-                req.getQuantity(), unitPrice, taxPercentage);
+        return buildStockLine(invoice, productId, req.getStockProductId(), req.getInventoryUnitId(),
+                description, req.getQuantity(), unitPrice, taxPercentage);
+    }
+
+    /** Attaches the stock product and, for IMEI or serial items, the unit and its number. */
+    private BillItem buildStockLine(Bill invoice, Long productId, Long stockProductId, Long unitId,
+                                    String description, BigDecimal quantity,
+                                    BigDecimal unitPrice, BigDecimal taxPercentage) {
+        if (productId == null && stockProductId != null) {
+            productId = productService.getEntityById(stockProductId).getId();
+        }
+        StockUnit unit = stockService.unitForLine(productId, unitId, quantity);
+        if (unit != null && !description.contains(unit.label())) {
+            description = description + " (" + unit.label() + ")";
+        }
+        BillItem item = buildItemWithCalculations(invoice, productId, description, quantity, unitPrice, taxPercentage);
+        item.setStockUnitId(unit == null ? null : unit.getId());
+        return item;
     }
 
     private BillItem buildItemWithCalculations(Bill invoice,

@@ -1,5 +1,6 @@
 package com.mtbs.business.product.service;
 
+import com.mtbs.business.stock.service.StockService;
 import com.mtbs.business.product.dto.CreateProductRequest;
 import com.mtbs.business.product.dto.ProductResponse;
 import com.mtbs.business.product.dto.UpdateProductRequest;
@@ -36,6 +37,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
+    private final StockService stockService;
 
     // ── Create ────────────────────────────────────────────────────────────────
 
@@ -66,17 +68,17 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductResponse getById(Long productId) {
-        return productMapper.toResponse(findOrThrow(productId));
+        return withStock(productMapper.toResponse(findOrThrow(productId)));
     }
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> list(String search, Pageable pageable) {
         if (StringUtils.hasText(search)) {
             return productRepository.searchProducts(search.trim(), pageable)
-                    .map(productMapper::toResponse);
+                    .map(productMapper::toResponse).map(this::withStock);
         }
         return productRepository.findAllByOrderByIsActiveDescNameAsc(pageable)
-                .map(productMapper::toResponse);
+                .map(productMapper::toResponse).map(this::withStock);
     }
 
     /**
@@ -88,6 +90,7 @@ public class ProductService {
         return productRepository.findAllByIsActiveTrueOrderByNameAsc()
                 .stream()
                 .map(productMapper::toResponse)
+                .map(this::withStock)
                 .collect(Collectors.toList());
     }
 
@@ -154,6 +157,11 @@ public class ProductService {
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    private ProductResponse withStock(ProductResponse response) {
+        response.setInventory(stockService.summaries(List.of(response.getId())).get(response.getId()));
+        return response;
+    }
 
     private Product findOrThrow(Long id) {
         return productRepository.findById(id)

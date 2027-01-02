@@ -42,6 +42,7 @@ describe('AiStockEntry', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(AiStockEntry);
     const component = fixture.componentInstance as any;
+    component.ai = true; // the AI photo section, on in the Laravel build
     const input = {
       files: [new File(['x'], 'box.png', { type: 'image/png' })],
       value: '',

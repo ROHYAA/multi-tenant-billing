@@ -58,6 +58,11 @@ public class CreateBillRequest {
          * If null: description and unitPrice are required from the request.
          */
         private Long productId;
+
+        /** Keeps stock moving when the price was edited and productId is left out. */
+        private Long stockProductId;
+
+        private Long inventoryUnitId;
  
         /** Required when productId is null. Ignored when productId is set. */
         @Size(max = 500)

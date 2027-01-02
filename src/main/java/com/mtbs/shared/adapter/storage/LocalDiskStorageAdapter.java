@@ -6,7 +6,6 @@ import com.mtbs.shared.multitenancy.TenantContext;
 import com.mtbs.shared.port.StoragePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
@@ -20,7 +19,6 @@ import java.util.UUID;
  * share one upload root. Swap for an S3/Cloudinary adapter later by
  * implementing StoragePort again; nothing else changes.
  */
-@Component
 @RequiredArgsConstructor
 @Slf4j
 public class LocalDiskStorageAdapter implements StoragePort {

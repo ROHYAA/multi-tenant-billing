@@ -59,6 +59,10 @@ public class BillItem extends AuditableEntity {
     @Column(name = "product_id")
     private Long productId;
 
+    /** The IMEI or serial unit this line sells; null for everything else. */
+    @Column(name = "stock_unit_id")
+    private Long stockUnitId;
+
     /** Line item label as printed on the invoice PDF. Always populated. */
     @Column(nullable = false, length = 500)
     private String description;

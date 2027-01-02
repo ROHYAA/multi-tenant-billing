@@ -73,9 +73,9 @@ export const routes: Routes = [
       {
         path: 'products/ai-entry',
         loadComponent: () => import('./features/products/ai-stock-entry/ai-stock-entry').then((m) => m.AiStockEntry),
-        canMatch: [() => environment.aiStockEntry],
+        canMatch: [() => environment.stockTracking],
         canActivate: [permissionGuard],
-        data: { title: 'AI Stock Entry', icon: 'auto_awesome', permission: 'PRODUCT_MANAGE' },
+        data: { title: environment.aiStockEntry ? 'AI Stock Entry' : 'Receive Stock', icon: 'auto_awesome', permission: 'PRODUCT_MANAGE' },
       },
       {
         path: 'stock-receipts',
