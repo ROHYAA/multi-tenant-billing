@@ -10,6 +10,8 @@ import { AuthService } from '../../../core/auth/auth';
 import { ApiError, PageResponse } from '../../../core/models/api-response.model';
 import { BarChart, BarChartPoint } from '../../../shared/components/bar-chart/bar-chart';
 import { printPdf } from '../../../shared/utils/file-output';
+import { environment } from '../../../../environments/environment';
+import { LowStock } from '../../stock/low-stock/low-stock';
 import { Bill } from '../../billing/bill.model';
 import { BillService } from '../../billing/bill.service';
 import { Customer } from '../../customers/customer.model';
@@ -29,12 +31,13 @@ function startOfMonth(date: Date): Date {
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, BarChart],
+  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, BarChart, LowStock],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })
 export class DashboardPage {
   private readonly authService = inject(AuthService);
+  protected readonly stockFeatures = environment.aiStockEntry;
   private readonly billService = inject(BillService);
   private readonly reportService = inject(ReportService);
   private readonly dialog = inject(MatDialog);

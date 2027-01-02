@@ -6,6 +6,8 @@ use App\Exceptions\ApiException;
 use App\Models\PlatformAdmin;
 use App\Models\RefreshToken;
 use App\Models\Shop;
+use App\Models\UsedPhonePurchase;
+use App\Models\ShopSetting;
 use App\Models\User;
 use App\Support\NativeClient;
 use App\Support\ShopContext;
@@ -147,6 +149,7 @@ class AuthService
                 'isTrial' => $shop->isTrialPlan() && ! $shop->subscriptionLapsed(),
                 'schemaName' => $shop->schema_name,
                 'permissions' => ShopContext::permissions(),
+                'phoneFeatures' => $this->phoneFeatures($shop),
                 'createdAt' => optional($user->created_at)?->toISOString(),
             ],
             'timestamp' => now('UTC')->toISOString(),
@@ -316,6 +319,18 @@ class AuthService
         ];
     }
 
+    /**
+     * Whether to show IMEI and used-phone screens. Shops with no type chosen keep them, and so does
+     * any shop that already has used-phone records, which are its legal register.
+     */
+    private function phoneFeatures(Shop $shop): bool
+    {
+        $type = ShopSetting::withoutGlobalScopes()->where('shop_id', $shop->id)->value('business_type');
+
+        return in_array($type, [null, '', 'MOBILE_ELECTRONICS'], true)
+            || UsedPhonePurchase::withoutGlobalScopes()->where('shop_id', $shop->id)->exists();
+    }
+
     private function authPayload(
         User $user,
         Shop $shop,
@@ -342,6 +357,7 @@ class AuthService
                     'tenantStatus' => $shop->status,
                     'planName' => $shop->plan_name,
                     'subscriptionExpiresAt' => optional($shop->subscription_expires_at)?->toISOString(),
+                    'phoneFeatures' => $this->phoneFeatures($shop),
                 ],
                 'session' => [
                     'issuedAt' => $issuedAt->toISOString(),

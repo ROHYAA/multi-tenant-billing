@@ -1,0 +1,107 @@
+<h2 mat-dialog-title>{{ data.product.name }}</h2>
+
+<mat-dialog-content class="flex flex-col gap-3">
+  @if (stock(); as detail) {
+    <p>In stock: <strong>{{ detail.onHand }}</strong></p>
+
+    <div class="flex items-center gap-2 text-sm">
+      <label for="reorder-level">Warn me at or below</label>
+      <input
+        #level
+        id="reorder-level"
+        type="number"
+        min="0"
+        class="w-20 rounded border border-[var(--mat-sys-outline-variant)] bg-transparent px-2 py-1 text-right"
+        [value]="detail.reorderLevel ?? ''"
+      />
+      <button mat-stroked-button type="button" (click)="saveLevel(level.value)">Save</button>
+    </div>
+
+    @if (detail.trackingMode === 'SERIALIZED') {
+      <div>
+        <h3 class="font-medium">Units</h3>
+        <ol class="text-sm">
+          @for (unit of detail.units; track unit.id; let i = $index) {
+            <li class="flex justify-between gap-3 border-b border-[var(--mat-sys-outline-variant)] py-1">
+              <span>{{ i + 1 }}. {{ unitName(unit) }}</span>
+              <span [class.text-[var(--mat-sys-error)]]="unit.status !== 'IN_STOCK'">
+                {{ unit.status === 'IN_STOCK' ? 'In stock' : unit.status === 'DAMAGED' ? 'Damaged' : 'Lost' }}
+              </span>
+            </li>
+          } @empty {
+            <li class="opacity-70">No units in stock.</li>
+          }
+        </ol>
+      </div>
+    }
+
+    <form [formGroup]="form" class="flex flex-col">
+      <mat-form-field appearance="outline">
+        <mat-label>What happened?</mat-label>
+        <mat-select formControlName="type">
+          <mat-option value="DAMAGE">Damaged</mat-option>
+          <mat-option value="LOSS">Lost or stolen</mat-option>
+          <mat-option value="ADJUSTMENT">{{
+            detail.trackingMode === 'SERIALIZED' ? 'Found / repaired (put back)' : 'Count correction'
+          }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      @if (detail.trackingMode === 'SERIALIZED') {
+        <mat-form-field appearance="outline">
+          <mat-label>Unit</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of choosableUnits(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.imei1 || unit.serialNumber }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>Quantity</mat-label>
+          <input matInput type="number" formControlName="quantity" />
+          @if (form.controls.type.value === 'ADJUSTMENT') {
+            <mat-hint>Use a minus number to reduce, for example -2</mat-hint>
+          }
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Reason</mat-label>
+        <input matInput formControlName="reason" maxlength="255" />
+      </mat-form-field>
+    </form>
+
+    @if (error(); as message) {
+      <p class="text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+    }
+    <button mat-flat-button color="primary" type="button" class="self-start" (click)="save()" [disabled]="saving()">
+      Update stock
+    </button>
+
+    <h3 class="mt-2 font-medium">History</h3>
+    <ul class="flex flex-col gap-1 text-sm">
+      @for (m of detail.movements; track m.id) {
+        <li class="flex justify-between gap-3 border-b border-[var(--mat-sys-outline-variant)] pb-1">
+          <span>
+            {{ label(m.type) }}
+            @if (m.unit) {
+              <span class="block">{{ m.unit }}</span>
+            }
+            @if (m.reason) {
+              <span class="opacity-60">— {{ m.reason }}</span>
+            }
+            <span class="block text-xs opacity-60">{{ m.createdAt | date: 'medium' }}</span>
+          </span>
+          <span class="font-medium">{{ m.quantity > 0 ? '+' : '' }}{{ m.quantity }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-sm" role="status">{{ error() || 'Loading…' }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Close</button>
+</mat-dialog-actions>

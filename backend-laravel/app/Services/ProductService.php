@@ -54,6 +54,16 @@ class ProductService
         return ApiResponse::page($rows->map(fn (Product $p) => $this->toResponse($p))->values()->all(), $page, $size, $total);
     }
 
+    /** Tracked, active products at or below their alert level, emptiest first. */
+    public function lowStock(): array
+    {
+        return collect(Product::query()->with('variant.balance')->whereHas('variant')->where('is_active', true)->orderBy('name')->get())
+            ->map(fn (Product $p) => $this->toResponse($p))
+            ->filter(fn (array $p) => $p['inventory']['lowStock'])
+            ->sortBy(fn (array $p) => $p['inventory']['onHand'])
+            ->values()->all();
+    }
+
     public function listActive(): array
     {
         return Product::query()->with('variant.balance')->where('is_active', true)->orderBy('name')->get()
@@ -132,6 +142,8 @@ class ProductService
             'inventory' => $product->variant ? [
                 'trackingMode' => $product->variant->tracking_mode,
                 'onHand' => (float) ($product->variant->balance?->quantity_on_hand ?? 0),
+                'reorderLevel' => $product->variant->reorderLevel(),
+                'lowStock' => (float) ($product->variant->balance?->quantity_on_hand ?? 0) <= $product->variant->reorderLevel(),
             ] : null,
             'createdAt' => optional($product->created_at)?->toISOString(),
             'updatedAt' => optional($product->updated_at)?->toISOString(),

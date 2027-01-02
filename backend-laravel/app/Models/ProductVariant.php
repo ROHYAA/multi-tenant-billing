@@ -12,6 +12,11 @@ class ProductVariant extends Model
 
     protected $guarded = ['id'];
 
+    public function reorderLevel(): float
+    {
+        return (float) ($this->reorder_level ?? config('shopledger.low_stock_default'));
+    }
+
     public function balance(): HasOne
     {
         return $this->hasOne(InventoryBalance::class, 'product_variant_id');

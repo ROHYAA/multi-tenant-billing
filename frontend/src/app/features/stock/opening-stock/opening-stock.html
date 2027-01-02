@@ -1,0 +1,55 @@
+<app-page-header
+  title="Opening Stock"
+  [breadcrumbs]="[{ label: 'Products', link: '/products' }, { label: 'Opening Stock' }]"
+/>
+
+<p class="mb-3 text-sm opacity-80">
+  Enter what is on your shelf now. Leave a product empty to skip it. Once saved, it can be sold only up to that count.
+  @if (phoneFeatures()) {
+    Do not enter phones or other IMEI items here; receive those through AI Stock Entry.
+  }
+</p>
+
+@if (products()) {
+  <input
+    class="mb-3 w-full max-w-sm rounded border border-[var(--mat-sys-outline-variant)] bg-transparent px-3 py-2"
+    placeholder="Search products"
+    aria-label="Search products"
+    (input)="search.set($any($event.target).value)"
+  />
+  <ul class="mb-4 max-w-2xl">
+    @for (p of visible(); track p.id) {
+      <li class="flex flex-wrap items-center gap-2 border-b border-[var(--mat-sys-outline-variant)] py-2">
+        <span class="w-full sm:w-auto sm:flex-1">{{ p.name }}</span>
+        <input
+          type="number"
+          min="1"
+          class="w-24 rounded border border-[var(--mat-sys-outline-variant)] bg-transparent px-2 py-1 text-right"
+          placeholder="Qty"
+          [attr.aria-label]="'Quantity of ' + p.name"
+          [value]="entries()[p.id]?.quantity ?? ''"
+          (input)="set(p.id, 'quantity', $any($event.target).value)"
+        />
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          class="w-28 rounded border border-[var(--mat-sys-outline-variant)] bg-transparent px-2 py-1 text-right"
+          placeholder="Cost each"
+          [attr.aria-label]="'Purchase cost of ' + p.name"
+          [value]="entries()[p.id]?.cost ?? ''"
+          (input)="set(p.id, 'cost', $any($event.target).value)"
+        />
+      </li>
+    } @empty {
+      <li class="opacity-70">No untracked products to show.</li>
+    }
+  </ul>
+  <p class="mb-2 text-sm opacity-70">A blank cost is saved as 0.</p>
+}
+@if (error(); as message) {
+  <p class="mb-2 text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+}
+<button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || !products()">
+  Save {{ filled() }} product(s)
+</button>

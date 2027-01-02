@@ -50,6 +50,16 @@
       >
         <mat-icon>chat</mat-icon>
       </button>
+      @if (canReturn(bill)) {
+        <button
+          mat-icon-button
+          (click)="openReturn(bill)"
+          [attr.aria-label]="'Return items from bill ' + bill.invoiceNumber"
+          matTooltip="Customer return"
+        >
+          <mat-icon>assignment_return</mat-icon>
+        </button>
+      }
     </ng-template>
   </app-data-table>
 }

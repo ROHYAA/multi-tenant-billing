@@ -1,5 +1,7 @@
 <app-page-header title="Products" [breadcrumbs]="[{ label: 'Dashboard', link: '/dashboard' }, { label: 'Products' }]">
   @if (aiStockEntry) {
+    <a mat-stroked-button routerLink="/stock-receipts">Receipts</a>
+    <a mat-stroked-button routerLink="/opening-stock">Opening stock</a>
     <a mat-stroked-button routerLink="/products/ai-entry">
       <mat-icon>auto_awesome</mat-icon>
       AI Stock Entry
@@ -47,6 +49,12 @@
           <mat-icon>edit</mat-icon>
           <span>Edit</span>
         </button>
+        @if (product.inventory) {
+          <button mat-menu-item (click)="openStockDialog(product)">
+            <mat-icon>history</mat-icon>
+            <span>Stock &amp; history</span>
+          </button>
+        }
         @if (product.isActive) {
           <button mat-menu-item (click)="toggleActive(product)">
             <mat-icon color="warn">visibility_off</mat-icon>

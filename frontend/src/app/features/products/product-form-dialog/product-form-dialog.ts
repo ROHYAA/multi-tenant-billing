@@ -10,6 +10,7 @@ import { ApiError } from '../../../core/models/api-response.model';
 import { applyServerErrors, serverError } from '../../../shared/forms/server-errors';
 import { Product } from '../product.model';
 import { ProductService } from '../product.service';
+import { AuthService } from '../../../core/auth/auth';
 
 export interface ProductFormDialogData {
   /** Present for edit, absent for create. */
@@ -35,6 +36,8 @@ export class ProductFormDialog {
   private readonly dialogRef = inject(MatDialogRef<ProductFormDialog>);
   private readonly snackBar = inject(MatSnackBar);
   protected readonly data = inject<ProductFormDialogData>(MAT_DIALOG_DATA);
+  /** A product that already has an IMEI keeps the field, so it can still be corrected. */
+  protected readonly showImei = inject(AuthService).phoneFeatures() || !!this.data.product?.imei;
 
   protected readonly isEdit = !!this.data.product;
 

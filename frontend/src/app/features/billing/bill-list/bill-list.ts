@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { ReturnDialog, returnableLines } from '../return-dialog/return-dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -56,6 +58,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
 export class BillList {
   private readonly billService = inject(BillService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
 
@@ -132,6 +135,21 @@ export class BillList {
     this.sort = sort.direction ? sort : null;
     this.pageIndex = 0;
     this.load();
+  }
+
+  protected canReturn(bill: Bill): boolean {
+    return returnableLines(bill).length > 0;
+  }
+
+  openReturn(bill: Bill): void {
+    this.dialog
+      .open(ReturnDialog, { width: '480px', maxWidth: 'calc(100vw - 24px)', data: { bill } })
+      .afterClosed()
+      .subscribe((done: boolean | undefined) => {
+        if (!done) return;
+        this.snackBar.open('Return recorded and stock updated', 'Dismiss', { duration: 4000 });
+        this.retry();
+      });
   }
 
   reprint(bill: Bill): void {

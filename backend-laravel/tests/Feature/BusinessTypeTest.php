@@ -84,4 +84,13 @@ class BusinessTypeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.businessType', 'SALON');
     }
+
+    public function test_phone_features_follow_the_business_type(): void
+    {
+        foreach (['GROCERY' => false, 'MOBILE_ELECTRONICS' => true] as $type => $expected) {
+            $email = strtolower($type[0]).'shop@example.com';
+            $this->postJson('/api/v1/auth/signup', ['name' => $type, 'email' => $email, 'password' => 'Secret123', 'businessType' => $type])
+                ->assertCreated()->assertJsonPath('data.tenant.phoneFeatures', $expected);
+        }
+    }
 }

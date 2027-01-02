@@ -124,15 +124,21 @@ Route::middleware('auth.jwt')->group(function () {
 
     Route::post('/ai-stock/analyze', [AiStockController::class, 'analyze'])->middleware('permission:PRODUCT_MANAGE');
     Route::middleware('permission:PRODUCT_MANAGE')->group(function () {
+        Route::get('/stock-receipts', [StockController::class, 'index']);
         Route::post('/stock-receipts', [StockController::class, 'store']);
+        Route::get('/stock/low', [StockController::class, 'lowStock']);
+        Route::put('/products/{id}/reorder-level', [StockController::class, 'reorderLevel']);
         Route::get('/stock-receipts/{id}', [StockController::class, 'show']);
         Route::post('/stock-receipts/{id}/void', [StockController::class, 'void']);
         Route::get('/products/{id}/stock-movements', [StockController::class, 'movements']);
+        Route::get('/products/{id}/stock', [StockController::class, 'stock']);
+        Route::post('/products/{id}/stock-adjustments', [StockController::class, 'adjust']);
     });
     Route::get('/products/{id}/units', [StockController::class, 'units'])->middleware('permission:BILLING_MANAGE');
 
     Route::middleware('permission:BILLING_MANAGE')->group(function () {
         Route::post('/business-invoices', [BillController::class, 'store']);
+        Route::post('/business-invoices/{id}/returns', [StockController::class, 'customerReturn']);
         Route::get('/business-invoices', [BillController::class, 'index']);
         Route::get('/business-invoices/{id}', [BillController::class, 'show']);
         Route::post('/business-invoices/{id}/items', [BillController::class, 'addItem']);

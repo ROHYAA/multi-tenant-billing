@@ -34,6 +34,7 @@ export class AuthService {
   readonly currentUser = this.currentUserSignal.asReadonly();
   /** True once the app-boot /auth/me check has completed (success or 401) — guards wait on this. */
   readonly resolved = this.resolvedSignal.asReadonly();
+  readonly phoneFeatures = computed(() => this.currentUserSignal()?.phoneFeatures ?? true);
   readonly isAuthenticated = computed(() => this.currentUserSignal() !== null);
 
   get tenantSlug(): string | null {

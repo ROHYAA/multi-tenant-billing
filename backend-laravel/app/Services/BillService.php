@@ -8,6 +8,7 @@ use App\Models\BillItem;
 use App\Models\Customer;
 use App\Models\OutboxEvent;
 use App\Models\Payment;
+use App\Models\StockMovement;
 use App\Support\ApiResponse;
 use App\Support\Money;
 use App\Support\SpringPage;
@@ -251,6 +252,8 @@ class BillService
                 'description' => $item->description,
                 'imei' => $item->imei,
                 'inventoryUnitId' => $item->inventory_unit_id,
+                'stockTracked' => StockMovement::query()->where('bill_item_id', $item->id)->where('movement_type', 'SALE')->exists(),
+                'returnedQuantity' => Money::num($this->inventory->returnedQuantity($item->id)),
                 'quantity' => Money::num($item->quantity),
                 'unitPrice' => Money::num($item->unit_price),
                 'taxPercentage' => Money::num($item->tax_percentage),

@@ -43,17 +43,19 @@
 
     <section class="product-field-group">
       <h3>Additional information</h3>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-        <mat-label>IMEI</mat-label>
-        <input matInput formControlName="imei" inputmode="numeric" maxlength="16" placeholder="15-digit IMEI" />
-        @if (form.controls.imei.hasError('pattern')) { <mat-error>IMEI must be 14 to 16 digits</mat-error> }
-        <mat-hint>For second-hand phones; printed on the invoice.</mat-hint>
-      </mat-form-field>
+      @if (showImei) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>IMEI</mat-label>
+          <input matInput formControlName="imei" inputmode="numeric" maxlength="16" placeholder="15-digit IMEI" />
+          @if (form.controls.imei.hasError('pattern')) { <mat-error>IMEI must be 14 to 16 digits</mat-error> }
+          <mat-hint>For second-hand phones; printed on the invoice.</mat-hint>
+        </mat-form-field>
+      }
       <div class="product-form-grid product-form-grid--pair">
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>HSN/SAC code</mat-label>
           <input matInput formControlName="hsnSacCode" placeholder="e.g. 8517" />
-          <mat-hint>GST code, not the IMEI</mat-hint>
+          <mat-hint>GST code</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" class="w-full">
           <mat-label>Unit</mat-label>

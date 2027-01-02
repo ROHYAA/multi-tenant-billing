@@ -13,6 +13,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\StockReceipt;
 use App\Models\StockReceiptLine;
+use App\Support\ApiResponse;
 use App\Support\Money;
 use App\Support\ShopContext;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,16 @@ class StockReceiptService
         });
     }
 
+    /** Newest first. */
+    public function list(int $page, int $size): array
+    {
+        $query = StockReceipt::query();
+        $total = (clone $query)->count();
+        $rows = $query->orderByDesc('id')->skip($page * $size)->take($size)->get();
+
+        return ApiResponse::page($rows->map(fn (StockReceipt $r) => $this->toResponse($r))->values()->all(), $page, $size, $total);
+    }
+
     public function getById(int $id): array
     {
         return $this->toResponse($this->find($id));
@@ -107,11 +118,13 @@ class StockReceiptService
         });
     }
 
+    /** True if goods sold since this receipt are still with customers. */
     private function soldSince(StockReceiptLine $line, int $movementId): bool
     {
         return StockMovement::query()->where('product_variant_id', $line->product_variant_id)
             ->where('movement_type', 'SALE')->where('id', '>', $movementId)->get()
-            ->contains(fn ($sale) => ! StockMovement::query()->where('reversal_of_id', $sale->id)->exists());
+            ->contains(fn (StockMovement $sale) => ! StockMovement::query()->where('reversal_of_id', $sale->id)->exists()
+                && Money::cmp($this->inventory->returnedQuantity((int) $sale->bill_item_id), Money::sub('0', $sale->quantity_delta)) < 0);
     }
 
     private function addLine(StockReceipt $receipt, array $item): void
@@ -297,6 +310,7 @@ class StockReceiptService
                 return [
                     'id' => $line->id,
                     'productId' => $variant->product_id,
+                    'productName' => Product::query()->withTrashed()->find($variant->product_id)?->name,
                     'quantity' => Money::num($line->quantity_received),
                     'purchaseUnitCost' => Money::num($line->purchase_unit_cost),
                     'onHand' => Money::num($variant->balance?->quantity_on_hand ?? 0),

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Phases 3–5 are implemented (2026-12-28):** AI analysis, the review screen, stock receipts and stock reduction on sale. Tests pass on SQLite and MySQL 8. Not yet done: a call to the real Gemini API, a manual run in a browser or on a phone, the Capacitor camera plugin (Phase 6). Nothing has been deployed and no real database migrated.
+**Phases 3–5 are implemented (2026-12-28):** AI analysis, the review screen, stock receipts and stock reduction on sale. Tests pass on SQLite and MySQL 8. Not yet done: a test with real box photos, a manual run in a browser or on a phone, the Capacitor camera plugin (Phase 6). Nothing has been deployed and no real database migrated.
 
 Decisions on approval:
 
@@ -307,7 +307,7 @@ No application implementation, migration, database write, or test execution was 
 
 **Before using a real key:**
 
-- The request format (`inline_data`, `responseMimeType`, `responseJsonSchema`) has not been sent to the real API. Google's documentation pages were inconsistent about these field names.
+- The request format (`inline_data`, `responseMimeType`, `responseJsonSchema`) was confirmed against the real API on 2027-01-02 with `gemini-3.5-flash-lite` and a generated test label. Real box photos are still to be tried.
 - On the free tier Google uses submitted content to improve its products. Use a paid key if that is not acceptable.
 - Set PHP `upload_max_filesize` to at least 3M and `post_max_size` to at least 13M.
 - Run `php artisan migrate` to create `ai_stock_analyses`.
@@ -343,7 +343,20 @@ No application implementation, migration, database write, or test execution was 
 
 **Not built**
 
-- Manual adjustment, damage/loss and customer-return movements, so a wrong count cannot be corrected once part of a receipt is sold.
-- Screens for viewing or voiding receipts and stock history (API only).
 - FIFO cost allocation and cost/profit reports.
+
+## Stock corrections and customer returns (implemented 2026-12-30)
+
+- **Products → Stock & history:** damage, loss, count correction, and the movement history. Every change needs a reason and applies once per `idempotencyKey`.
+- Serialized items: damage or loss removes a chosen unit; a correction puts a damaged or lost unit back. New units still come in only through receipts.
+- **Bills → Customer return:** up to the quantity still with the customer, as resellable or damaged. A damaged return records `RETURN` then `DAMAGE`.
+- A return **moves stock only**. The bill, its totals and payments are unchanged; there is no refund function.
+- Voiding a bill after a return restores only what was not already returned. Stock can never go below zero.
+- Lines that did not reduce stock (untracked, used phones, free text) cannot be returned here.
+
+## Receipts, opening stock and low-stock alerts (implemented 2027-01-02)
+
+- **Products → Receipts:** newest first, with lines and cost, and **Cancel receipt** (same rules as the void API).
+- **Products → Opening stock:** shelf counts for many untracked products in one receipt (supplier "Opening stock"), up to 50 per save. Quantity-tracked only; IMEI items go through AI Stock Entry. A blank cost is stored as 0.
+- **Low stock:** a product is low at or below its alert level, set in **Stock & history**, else `LOW_STOCK_DEFAULT` (5). Shown on the dashboard and as "(low)" in the Products stock column.
 

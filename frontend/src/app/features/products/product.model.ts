@@ -10,7 +10,7 @@ export interface Product {
   unit?: string;
   usedPhonePurchaseId?: number | null;
   /** Set only for stock-tracked products (Laravel API). */
-  inventory?: { trackingMode: 'QUANTITY' | 'SERIALIZED'; onHand: number } | null;
+  inventory?: { trackingMode: 'QUANTITY' | 'SERIALIZED'; onHand: number; reorderLevel?: number; lowStock?: boolean } | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

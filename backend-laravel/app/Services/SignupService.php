@@ -92,6 +92,7 @@ class SignupService
                     'tenantStatus' => $shop->status,
                     'planName' => $shop->plan_name,
                     'subscriptionExpiresAt' => optional($shop->subscription_expires_at)?->toISOString(),
+                    'phoneFeatures' => in_array($data['businessType'] ?? null, [null, '', 'MOBILE_ELECTRONICS'], true),
                 ],
                 'session' => [
                     'issuedAt' => now('UTC')->toISOString(),

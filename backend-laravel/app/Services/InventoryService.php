@@ -146,10 +146,14 @@ class InventoryService
             if (StockMovement::query()->where('reversal_of_id', $sale->id)->exists()) {
                 continue;
             }
+            $outstanding = Money::sub(Money::sub('0', $sale->quantity_delta), $this->returnedQuantity((int) $sale->bill_item_id));
+            if (Money::cmp($outstanding, '0') <= 0) {
+                continue;
+            }
             if ($sale->inventory_unit_id) {
                 InventoryUnit::query()->whereKey($sale->inventory_unit_id)->first()?->update(['status' => 'IN_STOCK']);
             }
-            $this->move($sale->product_variant_id, 'SALE_REVERSAL', Money::sub('0', $sale->quantity_delta), [
+            $this->move($sale->product_variant_id, 'SALE_REVERSAL', $outstanding, [
                 'inventory_unit_id' => $sale->inventory_unit_id,
                 'bill_item_id' => $sale->bill_item_id,
                 'reversal_of_id' => $sale->id,
@@ -161,7 +165,11 @@ class InventoryService
     public function move(int $variantId, string $type, string $delta, array $links = []): void
     {
         $balance = $this->lockedBalance($variantId);
-        $balance->quantity_on_hand = Money::add($balance->quantity_on_hand, $delta);
+        $next = Money::add($balance->quantity_on_hand, $delta);
+        if (Money::cmp($next, '0') < 0) {
+            throw ApiException::invalid('Only '.Money::num($balance->quantity_on_hand).' in stock, so that many cannot be removed.');
+        }
+        $balance->quantity_on_hand = $next;
         $balance->save();
 
         StockMovement::query()->create($links + [
@@ -170,6 +178,16 @@ class InventoryService
             'quantity_delta' => $delta,
             'created_by' => ShopContext::user()?->id,
         ]);
+    }
+
+    public function returnedQuantity(int $billItemId): string
+    {
+        return Money::round((string) StockMovement::query()->where('bill_item_id', $billItemId)->where('movement_type', 'RETURN')->sum('quantity_delta'));
+    }
+
+    public function balanceOf(int $variantId): string
+    {
+        return (string) (InventoryBalance::query()->where('product_variant_id', $variantId)->value('quantity_on_hand') ?? '0');
     }
 
     public function lockedBalance(int $variantId): InventoryBalance
@@ -203,13 +221,17 @@ class InventoryService
             return [];
         }
 
+        $units = InventoryUnit::query()->where('product_variant_id', $variant->id)->get()->keyBy('id');
+
         return StockMovement::query()->where('product_variant_id', $variant->id)->orderByDesc('id')->limit(200)->get()
             ->map(fn (StockMovement $m) => [
                 'id' => $m->id,
                 'type' => $m->movement_type,
                 'quantity' => Money::num($m->quantity_delta),
                 'unitId' => $m->inventory_unit_id,
+                'unit' => $units->get($m->inventory_unit_id)?->label(),
                 'billItemId' => $m->bill_item_id,
+                'reason' => $m->reason,
                 'createdAt' => optional($m->created_at)?->toISOString(),
             ])->all();
     }

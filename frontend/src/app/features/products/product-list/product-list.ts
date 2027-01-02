@@ -11,6 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth';
 import { environment } from '../../../../environments/environment';
 import { ApiError, PageResponse } from '../../../core/models/api-response.model';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
@@ -19,6 +20,7 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { Product } from '../product.model';
 import { ProductService } from '../product.service';
 import { ProductFormDialog } from '../product-form-dialog/product-form-dialog';
+import { StockDialog } from '../stock-dialog/stock-dialog';
 
 @Component({
   selector: 'app-product-list',
@@ -56,10 +58,12 @@ export class ProductList {
 
   protected readonly columns: DataTableColumn<Product>[] = [
     { key: 'name', header: 'Name', sortable: true, mobilePriority: 1, cell: (p) => p.name },
-    { key: 'imei', header: 'IMEI', mobilePriority: 4, cell: (p) => p.imei || '—' },
+    ...(inject(AuthService).phoneFeatures()
+      ? [{ key: 'imei', header: 'IMEI', mobilePriority: 4, cell: (p: Product) => p.imei || '—' }]
+      : []),
     { key: 'unit', header: 'Unit', cell: (p) => p.unit || '—' },
     ...(environment.aiStockEntry
-      ? [{ key: 'stock', header: 'Stock', align: 'right' as const, cell: (p: Product) => (p.inventory ? `${p.inventory.onHand}` : '—') }]
+      ? [{ key: 'stock', header: 'Stock', align: 'right' as const, cell: (p: Product) => (p.inventory ? `${p.inventory.onHand}${p.inventory.lowStock ? ' (low)' : ''}` : '—') }]
       : []),
     { key: 'price', header: 'Price', mobilePriority: 2, align: 'right', cell: (p) => this.formatCurrency(p.price) },
     { key: 'taxPercentage', header: 'Tax %', align: 'right', cell: (p) => `${p.taxPercentage}%` },
@@ -128,6 +132,15 @@ export class ProductList {
           this.snackBar.open('Product added successfully', 'Dismiss', { duration: 4000 });
           this.load();
         }
+      });
+  }
+
+  openStockDialog(product: Product): void {
+    this.dialog
+      .open(StockDialog, { width: '520px', maxWidth: 'calc(100vw - 24px)', data: { product } })
+      .afterClosed()
+      .subscribe((changed: boolean | undefined) => {
+        if (changed) this.load();
       });
   }
 

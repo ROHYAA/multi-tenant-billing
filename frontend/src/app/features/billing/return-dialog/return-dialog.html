@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>Return from {{ data.bill.invoiceNumber }}</h2>
+
+<mat-dialog-content class="flex flex-col">
+  <p class="mb-3 text-sm">
+    This puts goods back into stock. It does <strong>not</strong> change the bill or refund money.
+  </p>
+
+  <form [formGroup]="form" class="flex flex-col">
+    <mat-form-field appearance="outline">
+      <mat-label>Item</mat-label>
+      <mat-select formControlName="itemId">
+        @for (line of lines; track line.id) {
+          <mat-option [value]="line.id">
+            {{ line.description }} {{ line.imei ? '(' + line.imei + ')' : '' }} — up to {{ left(line) }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Quantity</mat-label>
+      <input matInput type="number" min="1" formControlName="quantity" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Condition</mat-label>
+      <mat-select formControlName="condition">
+        <mat-option value="RESELLABLE">Good, can be sold again</mat-option>
+        <mat-option value="DAMAGED">Damaged, do not sell</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Reason</mat-label>
+      <input matInput formControlName="reason" maxlength="255" />
+    </mat-form-field>
+  </form>
+
+  @if (error(); as message) {
+    <p class="text-sm text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" type="button" (click)="save()" [disabled]="saving()">Record return</button>
+</mat-dialog-actions>

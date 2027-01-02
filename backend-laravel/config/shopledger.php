@@ -8,6 +8,8 @@ return [
         explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))
     ))),
     'monetization' => 'ads',
+    // A tracked product is "low" at or below this count unless it has its own level.
+    'low_stock_default' => (float) env('LOW_STOCK_DEFAULT', 5),
     'offer' => [
         'trial_days' => (int) env('SHOPLEDGER_TRIAL_DAYS', 0),
         'lifetime_inr' => (int) env('SHOPLEDGER_LIFETIME_INR', 0),

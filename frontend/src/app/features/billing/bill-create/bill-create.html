@@ -60,13 +60,27 @@
     @if (stagingSerialized()) {
       <mat-form-field appearance="outline" class="w-full">
         <mat-label>Unit being sold</mat-label>
-        <select matNativeControl (change)="stagingUnitId.set(+$any($event.target).value || null)">
-          <option value=""></option>
-          @for (unit of availableUnits(); track unit.id) {
-            <option [value]="unit.id" [selected]="unit.id === stagingUnitId()">{{ unitLabel(unit) }}</option>
-          }
-        </select>
+        <mat-icon matPrefix class="mr-1 opacity-60">search</mat-icon>
+        <input
+          matInput
+          [matAutocomplete]="unitAuto"
+          [value]="unitQuery()"
+          (input)="onUnitSearch($any($event.target).value)"
+          placeholder="Search or scan IMEI / serial number"
+          autocomplete="off"
+        />
       </mat-form-field>
+      <mat-autocomplete
+        #unitAuto="matAutocomplete"
+        [displayWith]="displayUnit"
+        (optionSelected)="onUnitSelected($event.option.value)"
+      >
+        @for (unit of matchingUnits(); track unit.id) {
+          <mat-option [value]="unit">{{ unitLabel(unit) }}</mat-option>
+        } @empty {
+          <mat-option disabled>No matching unit in stock</mat-option>
+        }
+      </mat-autocomplete>
     }
 
     <div class="bill-entry-grid mt-2 grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(8rem,1fr)_5rem_5rem_5rem_5rem_6rem]">

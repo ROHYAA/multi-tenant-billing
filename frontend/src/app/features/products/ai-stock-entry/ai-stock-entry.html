@@ -102,13 +102,15 @@
 
     <div class="grid gap-2 sm:grid-cols-2">
       @for (field of detailFields; track field.key) {
-        <mat-form-field appearance="outline">
-          <mat-label>{{ field.label }}</mat-label>
-          <input matInput [formControlName]="field.key" />
-          @if (needsCheck(field.key)) {
-            <mat-hint class="!text-[var(--mat-sys-error)]">Check this against the box</mat-hint>
-          }
-        </mat-form-field>
+        @if (phoneFeatures() || !('phoneOnly' in field)) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ field.label }}</mat-label>
+            <input matInput [formControlName]="field.key" />
+            @if (needsCheck(field.key)) {
+              <mat-hint class="!text-[var(--mat-sys-error)]">Check this against the box</mat-hint>
+            }
+          </mat-form-field>
+        }
       }
     </div>
     <mat-form-field appearance="outline">
@@ -152,13 +154,15 @@
         <mat-label>Purchase date</mat-label>
         <input matInput type="date" formControlName="purchaseDate" />
       </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Stock tracking</mat-label>
-        <mat-select formControlName="trackingMode">
-          <mat-option value="QUANTITY">By quantity</mat-option>
-          <mat-option value="SERIALIZED">Each unit (IMEI / serial)</mat-option>
-        </mat-select>
-      </mat-form-field>
+      @if (phoneFeatures()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Stock tracking</mat-label>
+          <mat-select formControlName="trackingMode">
+            <mat-option value="QUANTITY">By quantity</mat-option>
+            <mat-option value="SERIALIZED">Each unit (IMEI / serial)</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
     </div>
 
     @if (form.controls.trackingMode.value === 'QUANTITY') {

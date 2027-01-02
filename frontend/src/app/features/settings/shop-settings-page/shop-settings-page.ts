@@ -13,6 +13,7 @@ import { ApiError } from '../../../core/models/api-response.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AuthSrc } from '../../../shared/directives/auth-src';
 import { applyServerErrors, serverError } from '../../../shared/forms/server-errors';
+import { AuthService } from '../../../core/auth/auth';
 import { BillTemplate, BusinessTypeOption, PaperSize } from '../shop-settings.model';
 import { ShopSettingsService } from '../shop-settings.service';
 
@@ -52,6 +53,7 @@ export class ShopSettingsPage {
   private readonly fb = inject(FormBuilder);
   private readonly settingsService = inject(ShopSettingsService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly authService = inject(AuthService);
 
   protected readonly businessTypes = signal<BusinessTypeOption[]>(FALLBACK_BUSINESS_TYPES);
   protected readonly paperSizes = PAPER_SIZES;
@@ -215,6 +217,8 @@ export class ShopSettingsPage {
     this.settingsService.updateSettings(request).subscribe({
       next: () => {
         this.saving.set(false);
+        // The business type decides which menus show.
+        this.authService.refreshCurrentUserProfile().subscribe({ error: () => {} });
         this.snackBar.open('Shop settings saved successfully', 'Dismiss', { duration: 4000 });
       },
       error: (err: ApiError) => {

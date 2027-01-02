@@ -11,6 +11,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { ApiError } from '../../../core/models/api-response.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AuthService } from '../../../core/auth/auth';
+import { newKey } from '../../../shared/utils/new-key';
 import { Product } from '../product.model';
 import { AI_TEXT_FIELDS, AiStockDraft, StockReceiptRequest } from './ai-stock.model';
 import { AiStockService } from './ai-stock.service';
@@ -40,6 +42,7 @@ interface Photo {
 })
 export class AiStockEntry {
   private readonly service = inject(AiStockService);
+  protected readonly phoneFeatures = inject(AuthService).phoneFeatures;
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
@@ -68,8 +71,8 @@ export class AiStockEntry {
     { key: 'modelNumber', label: 'Model number' },
     { key: 'category', label: 'Category' },
     { key: 'manufacturer', label: 'Manufacturer' },
-    { key: 'ram', label: 'RAM' },
-    { key: 'storage', label: 'Storage' },
+    { key: 'ram', label: 'RAM', phoneOnly: true },
+    { key: 'storage', label: 'Storage', phoneOnly: true },
     { key: 'colour', label: 'Colour' },
     { key: 'variantLabel', label: 'Variant' },
     { key: 'barcode', label: 'Barcode' },
@@ -179,7 +182,7 @@ export class AiStockEntry {
     }
 
     const serialised = !!(product.imei1 || product.imei2 || product.serialNumbers.length);
-    if (controls.trackingMode.pristine) controls.trackingMode.setValue(serialised ? 'SERIALIZED' : 'QUANTITY');
+    if (controls.trackingMode.pristine) controls.trackingMode.setValue(serialised && this.phoneFeatures() ? 'SERIALIZED' : 'QUANTITY');
     if (controls.units.pristine) {
       controls.units.at(0).setValue({
         imei1: product.imei1 ?? '',
@@ -335,11 +338,4 @@ export class AiStockEntry {
     this.photoError.set(null);
     this.showForm.set(false);
   }
-}
-
-/** UUID v4. crypto.randomUUID is missing when the app is opened over plain HTTP on a LAN address. */
-function newKey(): string {
-  return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
-    (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
-  );
 }

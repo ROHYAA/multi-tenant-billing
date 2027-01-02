@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\InventoryService;
+use App\Services\BillService;
 use App\Services\ProductService;
+use App\Services\StockCorrectionService;
 use App\Services\StockReceiptService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,41 @@ class StockController extends Controller
         private StockReceiptService $receipts,
         private InventoryService $inventory,
         private ProductService $products,
+        private StockCorrectionService $corrections,
+        private BillService $bills,
     ) {}
+
+    public function stock(int $id)
+    {
+        return ApiResponse::success($this->corrections->stock($id), 'Stock fetched successfully');
+    }
+
+    public function adjust(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'idempotencyKey' => ['required', 'uuid'],
+            'type' => ['required', 'in:ADJUSTMENT,DAMAGE,LOSS'],
+            'quantity' => ['nullable', 'numeric', 'min:-100000', 'max:100000'],
+            'unitId' => ['nullable', 'integer'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        return ApiResponse::success($this->corrections->adjust($id, $data), 'Stock updated');
+    }
+
+    public function customerReturn(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'idempotencyKey' => ['required', 'uuid'],
+            'itemId' => ['required', 'integer'],
+            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'condition' => ['required', 'in:RESELLABLE,DAMAGED'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+        $this->corrections->customerReturn($id, $data);
+
+        return ApiResponse::success($this->bills->getById($id), 'Return recorded');
+    }
 
     public function store(Request $request)
     {
@@ -59,6 +95,26 @@ class StockController extends Controller
         $result = $this->receipts->create($data);
 
         return ApiResponse::success($result['receipt'], 'Stock received', $result['replayed'] ? 200 : 201);
+    }
+
+    public function index(Request $request)
+    {
+        $page = max(0, (int) $request->query('page', 0));
+        $size = max(1, min(100, (int) $request->query('size', 20)));
+
+        return ApiResponse::success($this->receipts->list($page, $size), 'Stock receipts fetched successfully');
+    }
+
+    public function lowStock()
+    {
+        return ApiResponse::success($this->products->lowStock(), 'Low stock fetched successfully');
+    }
+
+    public function reorderLevel(Request $request, int $id)
+    {
+        $data = $request->validate(['reorderLevel' => ['present', 'nullable', 'numeric', 'min:0', 'max:100000']]);
+
+        return ApiResponse::success($this->corrections->setReorderLevel($id, $data['reorderLevel']), 'Alert level saved');
     }
 
     public function show(int $id)

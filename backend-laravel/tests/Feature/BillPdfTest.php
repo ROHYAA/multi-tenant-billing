@@ -45,6 +45,32 @@ class BillPdfTest extends TestCase
         $this->assertStringContainsString('inline', (string) $preview->headers->get('Content-Disposition'));
     }
 
+    public function test_short_bill_with_long_terms_and_signature_is_one_page(): void
+    {
+        $token = $this->approvedOwnerToken();
+        $billId = $this->openBill($token);
+        ShopSetting::withoutGlobalScopes()->update([
+            'show_signature' => true,
+            'terms_and_conditions' => str_repeat('Goods once sold will not be taken back or exchanged. ', 5),
+            'warranty_text' => str_repeat('Physical damage and unauthorized repairs are not covered. ', 4),
+            'footer_message' => 'Thank you for shopping with us! Visit Again | Your Trusted Mobile Store',
+            'show_amount_in_words' => true,
+            'show_qr_code' => true, 'upi_id' => 'shop@upi',
+            'bank_name' => 'Test Bank', 'bank_account_no' => '123456789012', 'bank_ifsc' => 'TEST0001234', 'bank_branch' => 'Main',
+            'address' => 'Shop No. 12, Main Market, Near Bus Stand, Phaltan Maharashtra 415523',
+            'mobile' => '9876543210', 'email' => 'demo@example.com', 'gstin' => '27ABCDE1234F1Z5',
+        ]);
+
+        $pdf = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->get('/api/v1/business-invoices/'.$billId.'/download?copyType=DUPLICATE')->assertOk()->getContent();
+
+        $this->assertStringContainsString('/Count 1 ', $pdf);
+        $this->assertStringContainsString('Trusted', $pdf);
+        $this->assertStringContainsString('Scan to pay', $pdf);
+        $this->assertStringContainsString('123456789012', $pdf);
+        $this->assertStringContainsString('TEST0001234', $pdf);
+    }
+
     public function test_thermal_page_and_cross_tenant_404(): void
     {
         $tokenA = $this->approvedOwnerToken('a@example.com', 'Shop A');

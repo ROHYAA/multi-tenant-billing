@@ -4,6 +4,7 @@ import { Shell } from './core/layout/shell/shell';
 import { authGuard } from './core/auth/auth-guard';
 import { adminGuard } from './core/auth/admin-guard';
 import { permissionGuard } from './core/auth/permission-guard';
+import { phoneFeaturesGuard } from './core/auth/phone-features-guard';
 import { Forbidden } from './shared/pages/forbidden/forbidden';
 import { NotFound } from './shared/pages/not-found/not-found';
 
@@ -77,8 +78,22 @@ export const routes: Routes = [
         data: { title: 'AI Stock Entry', icon: 'auto_awesome', permission: 'PRODUCT_MANAGE' },
       },
       {
-        path: 'used-phones',
+        path: 'stock-receipts',
+        loadComponent: () => import('./features/stock/receipts-page/receipts-page').then((m) => m.ReceiptsPage),
+        canMatch: [() => environment.aiStockEntry],
         canActivate: [permissionGuard],
+        data: { title: 'Stock Receipts', icon: 'receipt', permission: 'PRODUCT_MANAGE' },
+      },
+      {
+        path: 'opening-stock',
+        loadComponent: () => import('./features/stock/opening-stock/opening-stock').then((m) => m.OpeningStock),
+        canMatch: [() => environment.aiStockEntry],
+        canActivate: [permissionGuard],
+        data: { title: 'Opening Stock', icon: 'inventory', permission: 'PRODUCT_MANAGE' },
+      },
+      {
+        path: 'used-phones',
+        canActivate: [permissionGuard, phoneFeaturesGuard],
         data: { title: 'Used Phones', icon: 'phone_android', permission: 'PRODUCT_MANAGE' },
         children: [
           {

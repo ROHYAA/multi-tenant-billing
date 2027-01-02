@@ -92,6 +92,15 @@ export class BillCreate {
     const used = new Set(this.store.items().map((line) => line.inventoryUnitId));
     return this.stagingUnits().filter((unit) => !used.has(unit.id));
   });
+  protected readonly unitQuery = signal('');
+  /** Matches any part of an IMEI or serial, so the last few digits are enough. */
+  protected readonly matchingUnits = computed(() => {
+    const term = this.unitQuery().replace(/\s/g, '').toLowerCase();
+    const units = this.availableUnits();
+    // Once a unit is chosen the box holds its label; show the whole list again.
+    if (!term || this.stagingUnitId()) return units;
+    return units.filter((u) => [u.imei1, u.imei2, u.serialNumber].some((v) => v?.toLowerCase().includes(term)));
+  });
   protected readonly stagingDescription = signal('');
   protected readonly stagingQty = signal(1);
   protected readonly stagingRate = signal(0);
@@ -186,7 +195,26 @@ export class BillCreate {
     return unit.imei1 ? `IMEI ${unit.imei1}` : `S/N ${unit.serialNumber}`;
   }
 
+  /** A scanned or fully typed number selects its unit without a click. */
+  onUnitSearch(text: string): void {
+    this.unitQuery.set(text);
+    const term = text.replace(/\s/g, '').toLowerCase();
+    const exact = this.availableUnits().find((u) =>
+      [u.imei1, u.imei2, u.serialNumber].some((v) => v?.toLowerCase() === term),
+    );
+    this.stagingUnitId.set(exact?.id ?? null);
+  }
+
+  onUnitSelected(unit: StockUnit): void {
+    this.stagingUnitId.set(unit.id);
+    this.unitQuery.set(this.unitLabel(unit));
+  }
+
+  protected readonly displayUnit = (unit: StockUnit | string | null): string =>
+    !unit ? '' : typeof unit === 'string' ? unit : this.unitLabel(unit);
+
   private clearUnits(): void {
+    this.unitQuery.set('');
     this.stagingUnits.set([]);
     this.stagingUnitId.set(null);
   }

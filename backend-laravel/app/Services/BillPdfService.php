@@ -11,6 +11,8 @@ use App\Services\Concerns\DrawsShopLedgerPdf;
 use App\Support\AmountInWords;
 use App\Support\Money;
 use App\Support\SimplePdf;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 use Illuminate\Support\Collection;
 
 /**
@@ -101,7 +103,37 @@ class BillPdfService
 
         $discount = Money::cmp($bill->discount_amount ?? 0, '0') > 0 ? Money::round($bill->discount_amount) : null;
 
+        // UPI QR for finalized bills. The amount is filled in only while money is still owed,
+        // so scanning a paid bill does not suggest paying the total again.
+        $qr = null;
+        if ($settings->show_qr_code && $settings->upi_id && in_array($bill->status, ['OPEN', 'PAID'], true)) {
+            $qr = ['pa' => (string) $settings->upi_id, 'pn' => $shop['shopName'], 'cu' => 'INR', 'tn' => (string) $bill->invoice_number];
+            $received = (string) $payments->where('status', 'CONFIRMED')->sum('amount');
+            $due = Money::sub($bill->total_amount, Money::round($received));
+            if ($bill->status === 'OPEN' && Money::cmp($due, '0') > 0) {
+                $qr['am'] = $due;
+            }
+            $qr = 'upi://pay?'.str_replace('%40', '@', http_build_query($qr, '', '&', PHP_QUERY_RFC3986));
+        }
+
+        // Printed once an account number is saved in Shop Settings.
+        $bank = [];
+        if (trim((string) $settings->bank_account_no) !== '') {
+            foreach ([
+                'Bank' => $settings->bank_name,
+                'A/C No' => $settings->bank_account_no,
+                'IFSC' => $settings->bank_ifsc,
+                'Branch' => $settings->bank_branch,
+            ] as $label => $value) {
+                if (trim((string) $value) !== '') {
+                    $bank[] = $label.': '.trim((string) $value);
+                }
+            }
+        }
+
         return $shop + [
+            'bank' => $bank,
+            'qr' => $qr,
             'showSignature' => (bool) $settings->show_signature,
             'signatureId' => $settings->signature_attachment_id ? (int) $settings->signature_attachment_id : null,
             'copyType' => $copyType ? strtoupper($copyType) : null,
@@ -166,12 +198,26 @@ class BillPdfService
         $panelH = 10 + count($rows) * $rowH + 6;
         $barH = 38.0;
         $noteW = $tX - $L - 26 - 14;
-        $noteLines = [];
-        foreach ($v['notes'] as $note) {
-            array_push($noteLines, ...$pdf->lines($note, 10, $noteW));
+        $wrapNotes = function (float $size) use ($pdf, $v, $noteW): array {
+            $lines = [];
+            foreach ($v['notes'] as $note) {
+                array_push($lines, ...$pdf->lines($note, $size, $noteW));
+            }
+
+            return $lines;
+        };
+        // Long terms are set smaller so a short bill still fits on one page.
+        [$noteSize, $noteLead] = [10.0, 14.0];
+        $noteLines = $wrapNotes($noteSize);
+        if (count($noteLines) > 8) {
+            [$noteSize, $noteLead] = [8.5, 11.0];
+            $noteLines = $wrapNotes($noteSize);
         }
-        $notesH = 26 + count($noteLines) * 14;
-        $blockH = max($panelH + $barH, $notesH);
+        $notesH = 26 + count($noteLines) * $noteLead;
+        // Bank details and the UPI code sit side by side under the totals, where the page is usually empty.
+        $qrSize = 72.0;
+        $payH = max($v['qr'] ? $qrSize + 22 : 0, $v['bank'] ? 24 + count($v['bank']) * 12 : 0);
+        $blockH = max($panelH + $barH + $payH, $notesH);
         $y = $this->room($pdf, $y, $blockH + 10);
 
         $ny = $y - 14;
@@ -179,8 +225,8 @@ class BillPdfService
         $pdf->text('Notes:', $L + 26, $ny, 12, 'B', self::INK);
         $ny -= 17;
         foreach ($noteLines as $line) {
-            $pdf->text($line, $L + 26, $ny, 10, 'R', self::BODY);
-            $ny -= 14;
+            $pdf->text($line, $L + 26, $ny, $noteSize, 'R', self::BODY);
+            $ny -= $noteLead;
         }
 
         $cardBottom = $y - $panelH - $barH;
@@ -196,6 +242,25 @@ class BillPdfService
         $barBase = $cardBottom + $barH / 2 - 4.5;
         $pdf->text('GRAND TOTAL', $tX + 16, $barBase, 12.5, 'B', self::WHITE);
         $pdf->text($v['total'], $tX + 16, $barBase - 0.5, 16, 'B', self::GOLD, 'R', $tW - 32);
+        if ($v['bank']) {
+            $bankW = $tW - ($v['qr'] ? $qrSize + 10 : 0);
+            $by = $cardBottom - 18;
+            $pdf->text('Bank details', $tX, $by, 10.5, 'B', self::INK);
+            foreach ($v['bank'] as $line) {
+                $by -= 12;
+                // Shrinks before truncating: a cut-off account number is useless.
+                $size = 9.5;
+                while ($size > 7 && $pdf->measure($line, $size) > $bankW) {
+                    $size -= 0.5;
+                }
+                $pdf->text($pdf->truncate($line, $size, $bankW), $tX, $by, $size, 'R', self::BODY);
+            }
+        }
+        if ($v['qr']) {
+            $qrX = $v['bank'] ? $tX + $tW - $qrSize : $tX + ($tW - $qrSize) / 2;
+            $this->drawQr($pdf, $v['qr'], $qrX, $cardBottom - 8, $qrSize);
+            $pdf->text('Scan to pay (UPI)', $qrX, $cardBottom - $qrSize - 18, 9, 'R', self::BODY, 'C', $qrSize);
+        }
         $y -= $blockH + 18;
 
         // Amount in words | paid via.
@@ -232,8 +297,12 @@ class BillPdfService
 
         // Thank you + signature. Sits low on the page when there is room.
         $sigW = 150.0;
-        $sigH = 46.0;
-        $y = $this->room($pdf, $y, $sigH + 34);
+        // Shrink the signature rather than push only the footer onto a second page.
+        $sigH = min(46.0, $y - 64);
+        if ($sigH < 24) {
+            $sigH = 46.0;
+            $y = $this->room($pdf, $y, $sigH + 34);
+        }
         $y = min($y, 46 + 14 + $sigH + 16);
         $lineY = $y - $sigH - 6;
         if ($v['showSignature']) {
@@ -241,7 +310,33 @@ class BillPdfService
             $pdf->strokeLine($R - $sigW, $lineY, $R, $lineY, [148, 163, 184], 0.8);
             $pdf->text('Authorized signatory', $R - $sigW, $lineY - 14, 10.5, 'R', self::BODY, 'C', $sigW);
         }
-        $pdf->text($pdf->truncate($v['footer'], 13, $iw - $sigW - 20, true), $L, $lineY - 14, 13, 'BI', self::NAVY);
+        $footerW = $iw - $sigW - 20;
+        $footer = $pdf->lines($v['footer'], 13, $footerW, true);
+        $footerSize = count($footer) > 1 ? 10.5 : 13.0;
+        if (count($footer) > 1) {
+            $footer = $pdf->lines($v['footer'], $footerSize, $footerW, true);
+        }
+        $fy = $lineY - (count($footer) > 1 ? 8 : 14);
+        foreach (array_slice($footer, 0, 2) as $line) {
+            $pdf->text($pdf->truncate($line, $footerSize, $footerW, true), $L, $fy, $footerSize, 'BI', self::NAVY);
+            $fy -= 13;
+        }
+    }
+
+    /** Draws the code as vector squares; (x, top) is its upper-left corner. */
+    private function drawQr(SimplePdf $pdf, string $data, float $x, float $top, float $size): void
+    {
+        $matrix = Encoder::encode($data, ErrorCorrectionLevel::M())->getMatrix();
+        $n = $matrix->getWidth();
+        $cell = $size / $n;
+        for ($row = 0; $row < $n; $row++) {
+            for ($col = 0; $col < $n; $col++) {
+                if ($matrix->get($col, $row) === 1) {
+                    // A hair of overlap avoids seams between squares in some viewers.
+                    $pdf->fillBox($x + $col * $cell, $top - ($row + 1) * $cell, $cell + 0.05, $cell + 0.05, [0, 0, 0]);
+                }
+            }
+        }
     }
 
     /**
@@ -461,6 +556,24 @@ class BillPdfService
                 $pdf->text($line, $L, $y, $s * 0.85, 'R', self::BODY);
                 $y -= $s * 1.2;
             }
+        }
+
+        if ($v['bank']) {
+            $pdf->text('Bank details:', $L, $y, $s * 0.9, 'B', self::INK);
+            $y -= $s * 1.3;
+            foreach ($v['bank'] as $line) {
+                foreach ($pdf->lines($line, $s * 0.85, $iw) as $wrapped) {
+                    $pdf->text($wrapped, $L, $y, $s * 0.85, 'R', self::BODY);
+                    $y -= $s * 1.2;
+                }
+            }
+            $y -= $s * 0.6;
+        }
+
+        if ($v['qr']) {
+            $qrSize = min(110.0, $iw * 0.7);
+            $this->drawQr($pdf, $v['qr'], $L + ($iw - $qrSize) / 2, $y, $qrSize);
+            $y = $this->centered($pdf, 'Scan to pay (UPI)', $y - $qrSize - $s * 1.2, $s * 0.85, 'R', self::BODY, $L, $iw);
         }
 
         if ($v['showSignature']) {

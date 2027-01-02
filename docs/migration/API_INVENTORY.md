@@ -337,9 +337,29 @@ Errors: `400` `VAL_6001` bad upload; `403` permission or write-blocked shop; `42
 | GET | `/stock-receipts/{id}` | PRODUCT_MANAGE | |
 | POST | `/stock-receipts/{id}/void` | PRODUCT_MANAGE | Only while nothing from it is sold. |
 | GET | `/products/{id}/units` | BILLING_MANAGE | In-stock IMEI/serial units. |
-| GET | `/products/{id}/stock-movements` | PRODUCT_MANAGE | Latest 200. |
+| GET | `/products/{id}/stock-movements` | PRODUCT_MANAGE | Latest 200; each has `unit` (IMEI or serial) for numbered items. |
 
 Request body for `/stock-receipts`: see [AI_STOCK_ENTRY.md](../AI_STOCK_ENTRY.md) "API contract".
+
+**Corrections and returns**
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/products/{id}/stock` | PRODUCT_MANAGE | On hand, units and movements. |
+| POST | `/products/{id}/stock-adjustments` | PRODUCT_MANAGE | `idempotencyKey`, `type` (`ADJUSTMENT`, `DAMAGE`, `LOSS`), `quantity` or `unitId`, `reason`. |
+| POST | `/business-invoices/{id}/returns` | BILLING_MANAGE | `idempotencyKey`, `itemId`, `quantity`, `condition` (`RESELLABLE`, `DAMAGED`), `reason`. Stock only, no refund. |
+
+**Receipts list and low stock**
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/stock-receipts` | PRODUCT_MANAGE | Paged (`page`, `size`), newest first; lines include `productName`. |
+| GET | `/stock/low` | PRODUCT_MANAGE | Tracked, active products at or below their alert level. |
+| PUT | `/products/{id}/reorder-level` | PRODUCT_MANAGE | `reorderLevel`: number, or null for the shop default. |
+
+Product `inventory` also has `reorderLevel` and `lowStock`.
+
+Bill responses add `items[].stockTracked` and `items[].returnedQuantity`.
 
 **Changes to existing endpoints**
 
@@ -358,3 +378,7 @@ Request body for `/stock-receipts`: see [AI_STOCK_ENTRY.md](../AI_STOCK_ENTRY.md
 | 2026-10-14 | Phase 0 audit of the Java API (sections A–E). |
 | 2026-12-28 | `POST /ai-stock/analyze` (AI stock entry, Phase 3). Laravel only. |
 | 2026-12-28 | Stock receipts, units and movements; stock reduction on finalize, restore on void; product `inventory`. Laravel only. |
+| 2026-12-30 | Stock adjustments, customer returns, `/products/{id}/stock`. Laravel only. |
+| 2027-01-02 | Receipt list, low-stock list and alert level. Laravel only. |
+| 2027-01-02 | Invoice PDF: UPI QR code (amount only while unpaid), short bills fit one page. Adds `bacon/bacon-qr-code`. Laravel only. |
+| 2027-01-02 | `phoneFeatures` added to `/auth/me` and the login/signup `tenant` object. False hides IMEI and used-phone screens (screens only; the APIs are not blocked). True for `MOBILE_ELECTRONICS`, shops with no type, and shops with used-phone records. Laravel only. |

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/auth/auth';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -37,7 +38,7 @@ describe('AiStockEntry', () => {
     service.stockableProducts.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [AiStockEntry],
-      providers: [provideRouter([]), provideNoopAnimations(), { provide: AiStockService, useValue: service }],
+      providers: [provideRouter([]), provideNoopAnimations(), { provide: AiStockService, useValue: service }, { provide: AuthService, useValue: { phoneFeatures: () => true } }],
     }).compileComponents();
     const fixture = TestBed.createComponent(AiStockEntry);
     const component = fixture.componentInstance as any;

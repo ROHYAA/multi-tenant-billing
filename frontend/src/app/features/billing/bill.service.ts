@@ -9,6 +9,13 @@ export class BillService {
   private readonly api = inject(ApiClient);
 
   /** Unpaginated — all active products, prefetched once for instant client-side search. */
+  returnItem(
+    billId: number,
+    request: { idempotencyKey: string; itemId: number; quantity: number; condition: 'RESELLABLE' | 'DAMAGED'; reason: string },
+  ): Observable<Bill> {
+    return this.api.post<Bill>(`/business-invoices/${billId}/returns`, request);
+  }
+
   listStockUnits(productId: number): Observable<StockUnit[]> {
     return this.api.get<StockUnit[]>(`/products/${productId}/units`);
   }

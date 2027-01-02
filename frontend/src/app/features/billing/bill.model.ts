@@ -75,6 +75,17 @@ export interface Bill {
   totalAmount: number;
   currency: string;
   createdAt: string;
+  items?: BillLine[];
+}
+
+export interface BillLine {
+  id: number;
+  description: string;
+  imei?: string | null;
+  quantity: number;
+  /** True when finalizing this line reduced stock (Laravel API). */
+  stockTracked?: boolean;
+  returnedQuantity?: number;
 }
 
 /** Mirrors com.mtbs.business.payment.dto.RecordPaymentRequest. */

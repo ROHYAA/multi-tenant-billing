@@ -1,0 +1,56 @@
+<app-page-header
+  title="Stock Receipts"
+  [breadcrumbs]="[{ label: 'Products', link: '/products' }, { label: 'Stock Receipts' }]"
+/>
+
+@if (error(); as message) {
+  <p class="mb-2 text-[var(--mat-sys-error)]" role="alert">{{ message }}</p>
+  <button mat-stroked-button (click)="load()">Retry</button>
+} @else if (page(); as result) {
+  @for (receipt of result.content; track receipt.id) {
+    <article class="mb-3 rounded-lg border border-[var(--mat-sys-outline-variant)] p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong>{{ receipt.receiptNumber }}</strong>
+          @if (receipt.status === 'VOIDED') {
+            <span class="ml-2 text-sm text-[var(--mat-sys-error)]">Cancelled</span>
+          }
+          <p class="text-sm opacity-70">
+            {{ receipt.purchaseDate | date: 'mediumDate' }}
+            @if (receipt.supplierName) {
+              · {{ receipt.supplierName }}
+            }
+            @if (receipt.supplierInvoiceNumber) {
+              · Invoice {{ receipt.supplierInvoiceNumber }}
+            }
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="font-medium">{{ total(receipt) | currency: 'INR' }}</span>
+          @if (receipt.status === 'CONFIRMED') {
+            <button mat-stroked-button (click)="cancel(receipt)">Cancel receipt</button>
+          }
+        </div>
+      </div>
+      <ul class="mt-2 text-sm">
+        @for (line of receipt.lines; track line.id) {
+          <li class="flex justify-between gap-3">
+            <span>{{ line.productName }} × {{ line.quantity }}</span>
+            <span class="opacity-70">{{ line.purchaseUnitCost | currency: 'INR' }} each</span>
+          </li>
+        }
+      </ul>
+    </article>
+  } @empty {
+    <p class="opacity-70">No stock has been received yet.</p>
+  }
+  @if (result.totalPages > 1) {
+    <div class="flex items-center gap-3">
+      <button mat-stroked-button [disabled]="!result.hasPrevious" (click)="load(pageIndex - 1)">Newer</button>
+      <span class="text-sm">Page {{ pageIndex + 1 }} of {{ result.totalPages }}</span>
+      <button mat-stroked-button [disabled]="!result.hasNext" (click)="load(pageIndex + 1)">Older</button>
+    </div>
+  }
+} @else {
+  <p role="status">Loading…</p>
+}

@@ -168,4 +168,106 @@ class StockTest extends TestCase
         $this->api('POST', "/business-invoices/$billId/finalize")->assertOk();
         $this->assertSame(0, StockMovement::withoutGlobalScopes()->count());
     }
+
+    private function adjust(int $productId, array $body)
+    {
+        return $this->api('POST', "/products/$productId/stock-adjustments", $body + ['idempotencyKey' => (string) Str::uuid(), 'reason' => 'count']);
+    }
+
+    private function sold(int $productId, int $quantity, ?int $unitId = null): array
+    {
+        $line = ['productId' => $productId, 'quantity' => $quantity] + ($unitId ? ['inventoryUnitId' => $unitId] : []);
+        $bill = $this->bill($line)->assertCreated()->json('data');
+
+        return $this->api('POST', "/business-invoices/{$bill['id']}/finalize")->assertOk()->json('data');
+    }
+
+    private function giveBack(array $bill, float $quantity, string $condition = 'RESELLABLE', ?string $key = null)
+    {
+        return $this->api('POST', "/business-invoices/{$bill['id']}/returns", [
+            'idempotencyKey' => $key ?? (string) Str::uuid(), 'itemId' => $bill['items'][0]['id'],
+            'quantity' => $quantity, 'condition' => $condition, 'reason' => 'changed mind',
+        ]);
+    }
+
+    public function test_adjustments_apply_once_and_never_go_below_zero(): void
+    {
+        $productId = $this->receive($this->item('Cable', 5))['lines'][0]['productId'];
+        $key = (string) Str::uuid();
+        $body = ['type' => 'DAMAGE', 'quantity' => 2, 'idempotencyKey' => $key];
+
+        $this->adjust($productId, $body)->assertOk()->assertJsonPath('data.onHand', 3);
+        $this->adjust($productId, $body)->assertOk()->assertJsonPath('data.onHand', 3);
+        $this->adjust($productId, ['type' => 'LOSS', 'quantity' => 4])->assertStatus(400);
+        $this->adjust($productId, ['type' => 'LOSS', 'quantity' => -1])->assertStatus(400);
+        $this->adjust($productId, ['type' => 'ADJUSTMENT', 'quantity' => 4])->assertOk()->assertJsonPath('data.onHand', 7);
+        $this->adjust($productId, ['type' => 'ADJUSTMENT', 'quantity' => -1, 'reason' => ''])->assertStatus(400);
+        $this->assertSame(7.0, $this->onHand($productId));
+    }
+
+    public function test_lost_unit_leaves_stock_and_can_be_found_again(): void
+    {
+        $productId = $this->receive($this->item('Phone', 1, [['imei1' => self::IMEI_A]]))['lines'][0]['productId'];
+        $unitId = $this->api('GET', "/products/$productId/units")->json('data.0.id');
+
+        $this->adjust($productId, ['type' => 'ADJUSTMENT', 'unitId' => $unitId])->assertStatus(400);
+        $this->adjust($productId, ['type' => 'LOSS', 'unitId' => $unitId])->assertOk()->assertJsonPath('data.units.0.status', 'LOST');
+        $this->bill(['productId' => $productId, 'quantity' => 1, 'inventoryUnitId' => $unitId])->assertStatus(400);
+        $this->adjust($productId, ['type' => 'ADJUSTMENT', 'unitId' => $unitId])->assertOk()
+            ->assertJsonPath('data.onHand', 1)
+            ->assertJsonPath('data.movements.0.unit', 'IMEI '.self::IMEI_A);
+    }
+
+    public function test_return_then_void_never_restocks_twice(): void
+    {
+        $receipt = $this->receive($this->item('Cable', 5));
+        $productId = $receipt['lines'][0]['productId'];
+        $bill = $this->sold($productId, 3);
+        $key = (string) Str::uuid();
+
+        $this->giveBack($bill, 1, 'RESELLABLE', $key)->assertOk()->assertJsonPath('data.items.0.returnedQuantity', 1);
+        $this->giveBack($bill, 1, 'RESELLABLE', $key)->assertOk();
+        $this->giveBack($bill, 3)->assertStatus(400);
+        $this->giveBack($bill, 1, 'DAMAGED')->assertOk();
+        $this->assertSame(3.0, $this->onHand($productId), '2 left after sale, +1 returned; the damaged one is written off');
+        $this->api('POST', "/stock-receipts/{$receipt['id']}/void")->assertStatus(400);
+
+        $this->api('POST', "/business-invoices/{$bill['id']}/void")->assertOk();
+        $this->assertSame(4.0, $this->onHand($productId));
+        $this->giveBack($bill, 1)->assertStatus(400);
+    }
+
+    public function test_returned_unit_can_be_resold_and_voiding_the_old_bill_leaves_it_sold(): void
+    {
+        $productId = $this->receive($this->item('Phone', 1, [['imei1' => self::IMEI_A]]))['lines'][0]['productId'];
+        $unitId = $this->api('GET', "/products/$productId/units")->json('data.0.id');
+        $first = $this->sold($productId, 1, $unitId);
+        $this->giveBack($first, 1)->assertOk();
+        $this->sold($productId, 1, $unitId);
+
+        $this->api('POST', "/business-invoices/{$first['id']}/void")->assertOk();
+        $this->assertSame(0.0, $this->onHand($productId));
+        $this->assertSame('SOLD', InventoryUnit::withoutGlobalScopes()->find($unitId)->status);
+    }
+
+    public function test_receipts_are_listed_and_low_stock_follows_the_level(): void
+    {
+        $plain = $this->api('POST', '/products', ['name' => 'Opening item', 'price' => 10])->json('data.id');
+        $body = $this->receipt(['existingProductId' => $plain, 'variant' => ['trackingMode' => 'QUANTITY'], 'quantity' => 8, 'purchaseUnitCost' => 0]);
+        $body['items'][] = $this->item('Cable', 3);
+        $this->api('POST', '/stock-receipts', $body)->assertCreated();
+
+        $this->api('GET', '/stock-receipts')->assertOk()
+            ->assertJsonPath('data.totalElements', 1)
+            ->assertJsonPath('data.content.0.lines.0.productName', 'Opening item');
+        $this->assertSame(['Cable'], $this->api('GET', '/stock/low')->json('data.*.name'));
+
+        $this->api('PUT', "/products/$plain/reorder-level", ['reorderLevel' => 10])->assertOk()->assertJsonPath('data.reorderLevel', 10);
+        $this->assertSame(['Cable', 'Opening item'], $this->api('GET', '/stock/low')->json('data.*.name'));
+        $this->api('PUT', "/products/$plain/reorder-level", ['reorderLevel' => null])->assertJsonPath('data.reorderLevel', 5);
+
+        $other = $this->approvedOwnerToken('second@example.com', 'Second');
+        $this->api('GET', '/stock-receipts', [], $other)->assertJsonPath('data.totalElements', 0);
+        $this->api('GET', '/stock/low', [], $other)->assertJsonPath('data', []);
+    }
 }

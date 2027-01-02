@@ -18,6 +18,8 @@ export interface CurrentUser {
   isFirstLogin: boolean;
   isTrial: boolean;
   requiresOnboarding: boolean;
+  /** False hides IMEI and used-phone screens. Absent (Java API) means show them. */
+  phoneFeatures?: boolean;
 }
 
 export interface LoginRequest {
@@ -45,6 +47,7 @@ export interface AuthResponseDto {
     tenantStatus: TenantStatus;
     planName: string | null;
     subscriptionExpiresAt: string | null;
+    phoneFeatures?: boolean;
   } | null;
   session: { issuedAt: string; expiresAt: string; isFirstLogin: boolean };
   flags: { isTrial: boolean; requiresOnboarding: boolean } | null;
@@ -65,6 +68,7 @@ export function toCurrentUser(dto: AuthResponseDto): CurrentUser {
     isFirstLogin: dto.session.isFirstLogin,
     isTrial: dto.flags?.isTrial ?? false,
     requiresOnboarding: dto.flags?.requiresOnboarding ?? false,
+    phoneFeatures: dto.tenant?.phoneFeatures ?? true,
   };
 }
 
@@ -91,6 +95,7 @@ export interface UserProfileResponseDto {
   isTrial?: boolean;
   schemaName: string;
   permissions?: string[];
+  phoneFeatures?: boolean;
 }
 
 export function toCurrentUserFromProfile(dto: UserProfileResponseDto): CurrentUser {
@@ -108,5 +113,6 @@ export function toCurrentUserFromProfile(dto: UserProfileResponseDto): CurrentUs
     isFirstLogin: false,
     isTrial: dto.isTrial ?? dto.planName === 'TRIAL',
     requiresOnboarding: false,
+    phoneFeatures: dto.phoneFeatures ?? true,
   };
 }
